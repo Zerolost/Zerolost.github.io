@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>高考数学难题模型库 · 2008–2026</title>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<main class="app">
+  <div class="topbar"><a class="back" href="index.html">← 返回演示台</a><span class="badge">2008–2026 · 题型模型</span></div>
+  <section class="demo-head">
+    <div class="eyebrow">Gaokao Mathematics · Model Library</div>
+    <h1>高考数学难题模型库</h1>
+    <p class="lead">把历年压轴题还原成可调参数的数学模型。选择一个模型，观察函数、曲线、数列、空间向量或概率状态怎样变化，再回到典型真题的解题链条。</p>
+  </section>
+  <section class="model-shell glass">
+    <nav class="model-nav" id="modelNav" aria-label="难题模型分类"></nav>
+    <div class="model-main">
+      <section class="model-copy">
+        <div class="eyebrow" id="modelEyebrow"></div>
+        <h2 id="modelTitle"></h2>
+        <p class="lead" id="modelSummary"></p>
+        <div class="source-list" id="modelSources"></div>
+        <div class="equation" id="modelEquation"></div>
+        <div class="step-list" id="modelSteps"></div>
+      </section>
+      <section class="stage glass model-stage"><svg id="scene" viewBox="0 0 900 540" role="img" aria-label="高考数学模型可视化"></svg></section>
+      <aside class="panel glass model-panel">
+        <div class="controls" id="controls"></div>
+        <div class="status" id="status"></div>
+        <div class="metric-grid" id="metrics"></div>
+        <div class="readout" id="readout"></div>
+      </aside>
+    </div>
+  </section>
+  <p class="note">模型来源来自本地 2008–2026 试卷分析与知识点索引。图形是抽象化教学模型，题号用于定位命题结构，不替代原卷图形与完整证明。</p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (value, digits = 3) => Number.isFinite(value) ? Number(value).toFixed(digits) : '—';
+const fmtInt = value => Number.isFinite(value) ? Math.round(value).toString() : '—';
+const esc = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const palette = {blue:'#7da7ff', cyan:'#63d8ff', green:'#8df2bd', amber:'#ffc779', pink:'#ff9fb5', violet:'#c6a5ff', muted:'#9db1c9', grid:'rgba(190,220,255,.14)', text:'#eef6ff'};
+let activeId = 'tangent';
+let values = {};
+
+const models = [
+  {id:'tangent', short:'切线参数', group:'函数', eyebrow:'函数与导数 · 参数判别', title:'过原点的两条切线', summary:'把“有两条过原点的切线”转化为切点横坐标的二次方程，直接看判别式如何决定切线条数。', sources:['2022 新高考Ⅰ Q15','2021 新高考Ⅰ Q7（同类切线条数）'], equation:'y=(x+a)eˣ，切点满足 x₀²+ax₀−a=0', steps:['设切点并写切线斜率','代入过原点条件得到关于 x₀ 的方程','用 Δ>0 且根不为 0 判定参数范围'], controls:[{id:'a',label:'参数 a',min:-8,max:4,step:.1,value:1,suffix:''}], render:renderTangent},
+  {id:'expmax', short:'指数最值', group:'函数', eyebrow:'函数与导数 · 恒成立取等', title:'指数分式的参数最值', summary:'观察 f(x)=(x+2)/(eˣ+a) 的最大值如何随 a 改变，体会“恒成立不等式 + 取等条件”的参数模型。', sources:['2026 新课标Ⅰ Q6','2024 新高考Ⅰ Q18'], equation:'f(x)=(x+2)/(eˣ+a)，eˣ≥x+1', steps:['把最大值条件改写为 eˣ+a≥x+2','研究 x+2−eˣ 的最大值','同时检查等号能否取得'], controls:[{id:'a',label:'参数 a',min:.1,max:3,step:.05,value:1,suffix:''}], render:renderExpMax},
+  {id:'trig', short:'三角最值', group:'三角函数', eyebrow:'三角函数 · 切比雪夫结构', title:'5cos x − cos(5x+φ)', summary:'把高次三角式放进区间图像，观察极值点和相位 φ 的影响，对应近年压轴题中的换元与多项式化。', sources:['2025 新课标Ⅰ Q19','2026 新课标Ⅰ Q13'], equation:'5cos x−cos(5x+φ)，x∈[0,2π]', steps:['用 cos(5x) 的多倍角结构降次','在限定区间寻找极值','把“恒成立”转成函数最大值'], controls:[{id:'phi',label:'相位 φ',min:0,max:6.283,step:.01,value:0,suffix:' rad'}], render:renderTrig},
+  {id:'ellipse', short:'椭圆弦长', group:'解析几何', eyebrow:'解析几何 · 椭圆综合', title:'椭圆、焦点与定向弦', summary:'调节离心率和半长轴，观察焦点、顶点以及过焦点的定向弦。弦长条件会把几何关系压缩成一个代数参数。', sources:['2022 新高考Ⅰ Q16','2025 新课标Ⅰ Q18','2024 新高考Ⅰ Q16'], equation:'x²/a²+y²/b²=1，c=ae，b=a√(1−e²)', steps:['由离心率确定 b 与 c 的关系','把几何垂直条件写成直线方向','联立椭圆方程求弦长或周长'], controls:[{id:'e',label:'离心率 e',min:.2,max:.9,step:.01,value:.5,suffix:''},{id:'a',label:'半长轴 a',min:2,max:5,step:.1,value:3,suffix:''}], render:renderEllipse},
+  {id:'hyperbola', short:'双曲线离心率', group:'解析几何', eyebrow:'解析几何 · 向量坐标化', title:'双曲线离心率模型', summary:'把向量共线、垂直关系坐标化，观察双曲线的两支、焦点和渐近线随 e 的变化。', sources:['2023 新高考Ⅰ Q16','2022 新高考Ⅰ Q21','2024 新高考Ⅰ Q12'], equation:'x²/a²−y²/b²=1，e=c/a，b²=a²(e²−1)', steps:['建立焦点坐标系并参数化点','把向量关系转成坐标方程','用 c²=a²+b² 消去几何参数'], controls:[{id:'e',label:'离心率 e',min:1.1,max:3,step:.01,value:1.342,suffix:''}], render:renderHyperbola},
+  {id:'parabola', short:'轨迹方程', group:'解析几何', eyebrow:'解析几何 · 距离相等轨迹', title:'距离条件生成抛物线', summary:'移动定点并保持“到 x 轴距离等于到定点距离”，轨迹会自动变成抛物线，显示从几何到方程的化归。', sources:['2021 新高考Ⅰ Q14','2022 新高考Ⅰ Q11'], equation:'|y|=√(x²+(y−h)²) ⇒ y=x²/(2h)+h/2', steps:['先写两个距离的表达式','平方消去根号并处理符号条件','得到轨迹方程并验证反向成立'], controls:[{id:'h',label:'定点高度 h',min:.25,max:1.5,step:.01,value:.5,suffix:''},{id:'x0',label:'观察横坐标 x₀',min:-2.5,max:2.5,step:.05,value:1,suffix:''}], render:renderParabola},
+  {id:'sequence', short:'递推数列', group:'数列', eyebrow:'数列 · 前 n 项和反推通项', title:'Sₙ/aₙ 为等差数列', summary:'直接按递推关系生成 aₙ、Sₙ 和比值序列，看到高考数列题如何从“和与项的关系”恢复通项。', sources:['2021 新高考Ⅰ Q17','2022 新高考Ⅰ Q20','2025 新课标Ⅰ Q16（题干存在转录矛盾）'], equation:'Sₙ/aₙ=1+(n−1)r，aₙ=(Sₙ−Sₙ₋₁)', steps:['写出 Sₙ=qₙaₙ 与 Sₙ₋₁=qₙ₋₁aₙ₋₁','相减得到相邻项递推','累乘或求和得到通项与部分和'], controls:[{id:'r',label:'比值公差 r',min:.1,max:1,step:.01,value:1/3,suffix:''},{id:'n',label:'显示项数 n',min:4,max:12,step:1,value:8,suffix:' 项'}], render:renderSequence},
+  {id:'fibonacci', short:'递推下界', group:'数列', eyebrow:'数列 · 抽象函数递推', title:'Fibonacci 型下界', summary:'把 f(n)>f(n−1)+f(n−2) 变成最小增长序列，观察递推如何迅速制造数量级差异。', sources:['2023 新高考Ⅰ Q8','2024 新高考Ⅰ Q8'], equation:'uₙ=uₙ₋₁+uₙ₋₂，f(n)>uₙ', steps:['用最小允许值建立辅助序列','逐项迭代得到严格下界','比较目标阈值并判断必然性'], controls:[{id:'n',label:'迭代到 n',min:4,max:20,step:1,value:10,suffix:''},{id:'u1',label:'u₁',min:1,max:5,step:1,value:1,suffix:''},{id:'u2',label:'u₂',min:1,max:8,step:1,value:2,suffix:''}], render:renderFibonacci},
+  {id:'markov', short:'投篮转移', group:'概率', eyebrow:'概率 · 状态转移', title:'投篮者状态链', summary:'每一次命中或未中都会改变下一次投篮者，把条件概率题画成两状态转移系统。', sources:['2023 新高考Ⅰ Q21'], equation:'Pₐ(n+1)=pₐPₐ(n)+(1−pᵦ)(1−Pₐ(n))', steps:['定义“下一次由甲投”的状态概率','写命中留在原状态、未中切换的转移式','迭代并观察长期稳定比例'], controls:[{id:'pA',label:'甲命中率',min:.3,max:.95,step:.01,value:.6,suffix:''},{id:'pB',label:'乙命中率',min:.3,max:.95,step:.01,value:.8,suffix:''},{id:'n',label:'投篮次数 n',min:2,max:20,step:1,value:10,suffix:' 次'}], render:renderMarkov},
+  {id:'chi', short:'独立性检验', group:'概率', eyebrow:'概率统计 · 列联表', title:'2×2 列联表与 χ²', summary:'拖动病例组的检出率和对照组误报率，观察卡方统计量何时越过显著性临界值。', sources:['2025 新课标Ⅰ Q15','2022 新高考Ⅰ Q20'], equation:'χ²=n(ad−bc)²/[(a+b)(c+d)(a+c)(b+d)]', steps:['把实际人数整理为四格表','计算期望频数与 χ² 统计量','与临界值比较并作独立性判断'], controls:[{id:'sens',label:'病例检出率',min:.5,max:.99,step:.01,value:.9,suffix:''},{id:'false',label:'对照误报率',min:.01,max:.3,step:.01,value:.025,suffix:''}], render:renderChi},
+  {id:'linear', short:'线性规划', group:'不等式', eyebrow:'不等式 · 可行域顶点', title:'约束区域中的最优点', summary:'拖动目标函数斜率，观察最优点如何在可行域顶点之间切换，复现线性规划的图形模型。', sources:['2020 新课标Ⅰ Q13','2016 新课标Ⅰ相关模型'], equation:'max z=x+cy，2x+y≤2，x−y≥1，y≥−1', steps:['画出每条边界直线与可行域','只需比较多边形顶点的目标值','改变 c 观察最优顶点与等值线'], controls:[{id:'c',label:'目标系数 c',min:0,max:10,step:.1,value:7,suffix:''}], render:renderLinear},
+  {id:'space', short:'空间向量', group:'立体', eyebrow:'立体几何 · 空间向量', title:'空间向量夹角', summary:'在一个可调高度的空间框架中显示两条向量，实时计算数量积、长度和夹角。', sources:['2023 新高考Ⅰ Q18','2025 新课标Ⅰ Q17','2026 新课标Ⅰ Q15'], equation:'cos θ=(u·v)/(|u||v|)', steps:['建立直角坐标系表达点与向量','用数量积处理垂直、平行和夹角','把几何结论转回线面关系'], controls:[{id:'h',label:'空间高度 h',min:1,max:6,step:.1,value:4,suffix:''},{id:'t',label:'第二向量参数 t',min:-2,max:2,step:.05,value:.5,suffix:''}], render:renderSpace},
+  {id:'setd', short:'集合 D(x)', group:'创新', eyebrow:'函数创新 · 集合包含', title:'D(x) 的区间结构', summary:'对 2026 函数与集合创新题的核心对象 D(x) 做可视化，移动 x 观察区间端点、并集与包含关系。', sources:['2026 新课标Ⅰ Q19'], equation:'D(x₀)={d｜f(x₀+d)>f(x₀)}', steps:['按 x₀ 的正负分段求 D(x₀)','在数轴上标出开闭端点','用集合包含关系推进单调性证明'], controls:[{id:'x',label:'基点 x₀',min:-3,max:3,step:.01,value:-1,suffix:''}], render:renderSetD},
+  {id:'ribbon', short:'新定义曲线', group:'创新', eyebrow:'解析几何 · 距离积曲线', title:'距离积定义的“丝带”曲线', summary:'把点到两个焦点的距离积条件改写为曲线方程，观察第一象限分支和纵坐标极值。', sources:['2024 新高考Ⅰ Q11'], equation:'|PF|·d(P,x=−2)=4', steps:['把距离条件平方化为 y² 的显式式子','确定根号内非负的定义域','对曲线分支做最值与不等式观察'], controls:[{id:'x',label:'观察横坐标 x',min:-1.6,max:3.8,step:.01,value:1,suffix:''}], render:renderRibbon},
+  {id:'cube', short:'正方体截面', group:'立体', eyebrow:'立体几何 · 截面最值', title:'正方体的正六边形截面', summary:'调节正方体棱长，查看满足三组棱等角条件时的正六边形截面，并同步计算面积。', sources:['2018 新课标Ⅰ Q12','2008–2020 立体几何模型'], equation:'Sₘₐₓ=(3√3/4)L²', steps:['把三组平行棱的等角条件转成对称截面','截面为正六边形时面积达到最大','由正六边形边长计算面积'], controls:[{id:'L',label:'正方体棱长 L',min:.5,max:3,step:.05,value:1,suffix:''}], render:renderCube},
+  {id:'abslog', short:'绝对值对数', group:'函数', eyebrow:'函数与导数 · 分段最值', title:'绝对值与对数的分段最值', summary:'对应 2021 年压轴填空，把绝对值分段、导数驻点和分界点比较放进同一条曲线。', sources:['2021 新高考Ⅰ Q15'], equation:'f(x)=|2x−1|−2ln x，x>0', steps:['按 x=1/2 分段去掉绝对值','分别求导并找驻点','比较分界点与驻点的函数值'], controls:[{id:'x',label:'观察点 x',min:.05,max:3,step:.01,value:1,suffix:''}], render:renderAbsLog},
+  {id:'paperfold', short:'纸张对折', group:'数列', eyebrow:'数列 · 规格计数与错位相减', title:'纸张对折后的规格数', summary:'每次沿长宽方向对折都会产生新的规格，规格数与面积共同形成可求和的数列。', sources:['2021 新高考Ⅰ Q16'], equation:'Sₖ=(k+1)·240/2ᵏ，ΣSₖ=720−240(k+3)/2ᵏ', steps:['按折痕方向枚举不同长宽','得到第 k 次的规格数 k+1','将面积序列转为错位相减求和'], controls:[{id:'n',label:'对折次数 n',min:1,max:12,step:1,value:4,suffix:' 次'}], render:renderPaperFold},
+  {id:'quizorder', short:'答题顺序', group:'概率', eyebrow:'概率 · 分布列与决策', title:'两类题目的最优答题顺序', summary:'答对第一类才能进入第二类，比较先做低分题和高分题的期望，展示条件概率下的决策模型。', sources:['2021 新高考Ⅰ Q18'], equation:'E_A=20p_A+80p_Ap_B，E_B=80p_B+20p_Ap_B', steps:['列出答错、答对后答错、连续答对三种结果','分别计算两种顺序的期望','比较期望而非只看单题分值'], controls:[{id:'pA',label:'A题正确率',min:.1,max:.99,step:.01,value:.8,suffix:''},{id:'pB',label:'B题正确率',min:.1,max:.99,step:.01,value:.6,suffix:''}], render:renderQuiz},
+  {id:'trigzero', short:'三角零点', group:'函数', eyebrow:'三角函数 · 区间计数', title:'余弦零点个数与参数区间', summary:'把区间内零点问题转成整数 k 的计数，清楚看到端点为何决定参数区间是否开闭。', sources:['2023 新高考Ⅰ Q15'], equation:'cos(ωx)−1=0，x=2kπ/ω，零点数=floor(ω)+1', steps:['写出所有零点的参数表示','把 x 的区间限制转成 k 的整数范围','用零点个数反推 ω 的区间'], controls:[{id:'omega',label:'频率 ω',min:.5,max:5,step:.01,value:2.5,suffix:''}], render:renderTrigZero},
+  {id:'commonmin', short:'同最小值', group:'函数', eyebrow:'函数与导数 · 参数匹配', title:'两函数相同最小值', summary:'画出 eˣ−ax 与 ax−ln x 的极小点，观察两个最小值相等时参数 a=1 的结构。', sources:['2022 新高考Ⅰ Q22'], equation:'min(eˣ−ax)=a−a ln a，min(ax−ln x)=1+ln a', steps:['分别求导确定两个极小点','写出两个最小值的表达式','令最小值相等并验证唯一参数'], controls:[{id:'a',label:'参数 a',min:.2,max:3,step:.01,value:1,suffix:''}], render:renderCommonMin},
+  {id:'triangle', short:'三角关系', group:'三角', eyebrow:'解三角形 · 角关系化边角', title:'A+B=3C 的三角形', summary:'把 2023 年解答题中的角关系放进可调三角形，观察正弦恒等式如何筛出唯一角形结构。', sources:['2023 新高考Ⅰ Q17','2022 新高考Ⅰ Q18'], equation:'A+B=3C，A+B+C=π ⇒ C=π/4', steps:['先用内角和消去 C','把题设正弦关系化为 tan A','再用正弦定理恢复边长'], controls:[{id:'A',label:'角 A',min:.8,max:1.55,step:.005,value:Math.atan(3),suffix:' rad'}], render:renderTriangle},
+  {id:'dihedral', short:'二面角', group:'立体', eyebrow:'立体几何 · 法向量', title:'二面角的法向量模型', summary:'把 2021、2023 的立体几何压轴转为两个平面法向量的夹角，观察补角与锐角取值。', sources:['2021 新高考Ⅰ Q20','2023 新高考Ⅰ Q18'], equation:'cos θ=|n₁·n₂|/(|n₁||n₂|)', steps:['建立空间直角坐标系','分别求两个平面的法向量','用数量积确定二面角并检查取值范围'], controls:[{id:'h',label:'空间高度 h',min:.2,max:4,step:.05,value:1,suffix:''}], render:renderDihedral},
+  {id:'stop', short:'停止型概率', group:'概率', eyebrow:'概率 · 停止规则与无记忆性', title:'首次命中何时停止', summary:'第 N 次前首次命中立即停止，最后一格汇总“前三次未中”等多种路径，适合观察条件概率的无记忆结构。', sources:['2026 新课标Ⅰ Q17'], equation:'P(X=k)=(1−p)ᵏ⁻¹p，P(X=N)=(1−p)ᴺ⁻¹', steps:['区分 k<N 与 k=N 两种事件','用前 k 次未中的事件表示尾概率','用条件概率约去共同的前段路径'], controls:[{id:'N',label:'最多次数 N',min:4,max:20,step:1,value:4,suffix:' 次'},{id:'p',label:'单次命中率 p',min:.1,max:.9,step:.01,value:1/3,suffix:''},{id:'k',label:'观察尾事件 k',min:1,max:19,step:1,value:2,suffix:''}], render:renderStop},
+  {id:'blockgp', short:'三项块和', group:'数列', eyebrow:'数列 · 分类讨论与等比约束', title:'三项块和限制公比', summary:'由部分和差分得到三项块和，再按起点模 3 分类，观察 q³ 的上界如何产生。', sources:['2026 新课标Ⅰ Q14'], equation:'Tₙ=2n，q³=(m+2)/(m+1)≤3/2', steps:['对部分和作差得到块和','按连续 9 项的起点分类','利用 q>0 和块和正性比较上界'], controls:[{id:'m',label:'起点模类 m',min:0,max:10,step:1,value:0,suffix:''}], render:renderBlockGP},
+  {id:'altrec', short:'分段递推', group:'数列', eyebrow:'数列 · 奇偶分组', title:'奇偶交替递推数列', summary:'把 2021 年解答题的奇偶递推拆成两条等差子列，观察分组求和如何压缩递推。', sources:['2021 新高考Ⅰ Q17'], equation:'aₙ₊₁=aₙ+1（n奇），aₙ₊₂（n偶），a₂ₙ=3n−1', steps:['先写出前几项寻找奇偶结构','定义 bₙ=a₂ₙ 并求相邻差','将奇数项与偶数项配对求和'], controls:[{id:'n',label:'显示项数 n',min:4,max:20,step:1,value:10,suffix:' 项'}], render:renderAltRec},
+  {id:'paramderiv', short:'参数导数', group:'函数', eyebrow:'函数与导数 · 分类讨论', title:'参数指数函数的最小值', summary:'对应 2023 年导数压轴，观察 a≤0 时单调下降与 a>0 时极小点 −ln a 的分界。', sources:['2023 新高考Ⅰ Q19'], equation:'f(x)=aeˣ+a²−x，a>0 时 xₘᵢₙ=−ln a', steps:['按 a 的正负讨论导数符号','a>0 时令 f′(x)=0 找极小点','把最小值不等式化成单变量函数'], controls:[{id:'a',label:'参数 a',min:-.8,max:3,step:.01,value:1,suffix:''}], render:renderParamDerivative},
+  {id:'centersym', short:'中心对称', group:'函数', eyebrow:'函数与导数 · 对称与恒成立', title:'对数函数的中心对称', summary:'展示 2024 年导数题中 f(x)+f(2−x)=2a 的中心对称结构，并观察参数 b 对曲线的影响。', sources:['2024 新高考Ⅰ Q18'], equation:'f(x)=ln[x/(2−x)]+ax+b(x−1)³，中心(1,a)', steps:['计算 f(2−x) 并相加','由导数或不等式确定参数边界','把奇函数平移结构用于恒成立证明'], controls:[{id:'a',label:'中心高度 a',min:-3,max:3,step:.05,value:-2,suffix:''},{id:'b',label:'三次扰动 b',min:-3,max:3,step:.05,value:-.67,suffix:''}], render:renderCenterSym},
+  {id:'definedseq', short:'新定义数列', group:'创新', eyebrow:'新定义 · 分组构造与概率', title:'可分数列的概率下界', summary:'对应 2024 年新定义数列，输入可分数对数量，观察 Pₘ=Nₘ/C(4m+2,2) 与 1/8 下界的关系。', sources:['2024 新高考Ⅰ Q19'], equation:'Pₘ=Nₘ/C(4m+2,2)，目标证明 Pₘ>1/8', steps:['先枚举小规模可分数对','用归纳构造扩展可分数列','把构造数量转成概率下界'], controls:[{id:'m',label:'参数 m',min:1,max:12,step:1,value:3,suffix:''},{id:'N',label:'可分数对 Nₘ',min:1,max:300,step:1,value:13,suffix:' 对'}], render:renderDefinedSeq}
+];
+
+function frame(xmin, xmax, ymin, ymax, width = 900, height = 540) {
+  const left = 68, right = 30, top = 30, bottom = 52;
+  return {xmin, xmax, ymin, ymax, width, height, left, right, top, bottom, plotW:width-left-right, plotH:height-top-bottom, X:x => left+(x-xmin)/(xmax-xmin)*(width-left-right), Y:y => top+(ymax-y)/(ymax-ymin)*(height-top-bottom)};
+}
+function axes(f, xStep = 1, yStep = 1) {
+  let out = '';
+  for(let x=Math.ceil(f.xmin/xStep)*xStep;x<=f.xmax+1e-8;x+=xStep) { const px=f.X(x); out += `<line x1="${px}" y1="${f.top}" x2="${px}" y2="${f.top+f.plotH}" stroke="${palette.grid}"/><text x="${px}" y="${f.top+f.plotH+22}" text-anchor="middle" fill="${palette.muted}" font-size="12">${fmt(x, xStep<.1?2:1)}</text>`; }
+  for(let y=Math.ceil(f.ymin/yStep)*yStep;y<=f.ymax+1e-8;y+=yStep) { const py=f.Y(y); out += `<line x1="${f.left}" y1="${py}" x2="${f.left+f.plotW}" y2="${py}" stroke="${palette.grid}"/><text x="${f.left-10}" y="${py+4}" text-anchor="end" fill="${palette.muted}" font-size="12">${fmt(y, yStep<.1?2:1)}</text>`; }
+  if(f.xmin<=0&&f.xmax>=0) out += `<line x1="${f.X(0)}" y1="${f.top}" x2="${f.X(0)}" y2="${f.top+f.plotH}" stroke="${palette.lineStrong||'rgba(190,220,255,.35)'}" stroke-width="1.4"/>`;
+  if(f.ymin<=0&&f.ymax>=0) out += `<line x1="${f.left}" y1="${f.Y(0)}" x2="${f.left+f.plotW}" y2="${f.Y(0)}" stroke="rgba(190,220,255,.35)" stroke-width="1.4"/>`;
+  return out;
+}
+function pathOf(f, fn, count = 240) {
+  let d = '', connected = false;
+  for(let i=0;i<=count;i++) {
+    const x=f.xmin+(f.xmax-f.xmin)*i/count, y=fn(x);
+    if(!Number.isFinite(y)){connected=false;continue;}
+    const command=connected?'L':'M';
+    d += `${command} ${f.X(x)} ${f.Y(y)} `;
+    connected=true;
+  }
+  return d;
+}
+function point(f, x, y, color = palette.amber, radius = 6) { return Number.isFinite(y) ? `<circle cx="${f.X(x)}" cy="${f.Y(y)}" r="${radius}" fill="${color}" stroke="#fff" stroke-width="1.5"/>` : ''; }
+function line(f, x1, y1, x2, y2, color = palette.cyan, width = 2, dash = '') { return `<line x1="${f.X(x1)}" y1="${f.Y(y1)}" x2="${f.X(x2)}" y2="${f.Y(y2)}" stroke="${color}" stroke-width="${width}" ${dash?`stroke-dasharray="${dash}"`:''}/>`; }
+function plotSvg(content) { return `<rect width="900" height="540" rx="18" fill="#09182a"/>${content}`; }
+function metricHtml(items) { return items.map(item => `<div class="metric"><small>${item[0]}</small><strong>${item[1]}</strong></div>`).join(''); }
+function result(svg, metrics, readout, status, kind = 'good') { return {svg:plotSvg(svg), metrics:metricHtml(metrics), readout, status, kind}; }
+
+function renderTangent(){
+  const a=values.a;
+  const delta=a*a+4*a;
+  const roots=delta>0?[( -a-Math.sqrt(delta))/2,(-a+Math.sqrt(delta))/2].filter(x=>Math.abs(x)>1e-7):[];
+  const f=frame(-4.5,3,-4,5), fn=x=>(x+a)*Math.exp(x);
+  let svg=axes(f,1,1)+`<path d="${pathOf(f,fn)}" fill="none" stroke="${palette.cyan}" stroke-width="3"/>`;
+  roots.forEach((r,i)=>{const y=fn(r), slope=Math.exp(r)*(r+a+1), tx=x=>slope*x; svg+=line(f,f.xmin,tx(f.xmin),f.xmax,tx(f.xmax),i?palette.amber:palette.green,2,'7 6')+point(f,r,y,i?palette.amber:palette.green,6)+`<text x="${f.X(r)+8}" y="${f.Y(y)-10}" fill="${i?palette.amber:palette.green}" font-size="13">x₀=${fmt(r,2)}</text>`;});
+  const type=roots.length===2?'两条实切线':roots.length===1?'一条实切线':'没有两条实切线';
+  return result(svg,[['判别式 Δ',fmt(delta)],['有效切点',`${roots.length} 个`],['参数 a',fmt(a,2)],['模型结论',roots.length===2?'Δ>0':'需 Δ>0']],`a = ${fmt(a,2)}\nΔ = a² + 4a = ${fmt(delta)}\n切点横坐标：${roots.map(x=>fmt(x,3)).join('，')||'无'}\n条件：x₀² + ax₀ − a = 0\n结论：${type}`,type,'good');
+}
+function renderExpMax(){
+  const a=values.a, fn=x=>(x+2)/(Math.exp(x)+a), f=frame(-4,4,-1.5,3), samples=[];
+  for(let i=0;i<=600;i++){const x=f.xmin+(f.xmax-f.xmin)*i/600;samples.push([x,fn(x)]);}
+  const best=samples.reduce((p,c)=>c[1]>p[1]?c:p,samples[0]);
+  let svg=axes(f,1,.5)+`<path d="${pathOf(f,fn)}" fill="none" stroke="${palette.cyan}" stroke-width="3"/>`+line(f,f.xmin,1,f.xmax,1,palette.amber,2,'7 6')+point(f,best[0],best[1],palette.green,7)+`<text x="${f.X(best[0])+8}" y="${f.Y(best[1])-12}" fill="${palette.green}" font-size="13">最大值≈${fmt(best[1])}</text>`;
+  const status=Math.abs(a-1)<.03?'a=1 时最大值恰为 1':a<1?'a<1：最大值超过 1':'a>1：最大值低于 1';
+  return result(svg,[['参数 a',fmt(a,2)],['最大值',fmt(best[1])],['取值 x',fmt(best[0])],['f(0)',fmt(2/(1+a))]],`f(x) = (x+2)/(eˣ+a)\na = ${fmt(a,2)}\n数值极大点 x ≈ ${fmt(best[0])}\n最大值 ≈ ${fmt(best[1])}\n基准线 y = 1\n恒成立核心：eˣ ≥ x+1`,status,a===1?'good':a<1?'warn':'good');
+}
+function renderTrig(){
+  const phi=values.phi, fn=x=>5*Math.cos(x)-Math.cos(5*x+phi), f=frame(0,Math.PI*2,-6,6), samples=[];
+  for(let i=0;i<=720;i++){const x=f.xmin+(f.xmax-f.xmin)*i/720;samples.push([x,fn(x)]);}
+  const max=samples.reduce((p,c)=>c[1]>p[1]?c:p,samples[0]), min=samples.reduce((p,c)=>c[1]<p[1]?c:p,samples[0]);
+  let svg=axes(f,Math.PI/2,2)+`<path d="${pathOf(f,fn,360)}" fill="none" stroke="${palette.cyan}" stroke-width="3"/>`+line(f,0,max[1],Math.PI*2,max[1],palette.green,1,'6 6')+point(f,max[0],max[1],palette.green,7)+point(f,min[0],min[1],palette.pink,7)+`<text x="${f.X(max[0])+8}" y="${f.Y(max[1])-12}" fill="${palette.green}" font-size="13">最大 ${fmt(max[1])}</text>`;
+  return result(svg,[['相位 φ',fmt(phi,2)],['最大值',fmt(max[1])],['最小值',fmt(min[1])],['最大点 x',fmt(max[0])]],`F(x)=5cos x−cos(5x+φ)\nφ = ${fmt(phi,3)} rad\n区间：[0, π/4] 的模型曲线扩展到 [0, 2π]\n数值最大值 ≈ ${fmt(max[1])}\n数值最小值 ≈ ${fmt(min[1])}`,'调相位观察极值移动','good');
+}
+function renderEllipse(){
+  const e=values.e,a=values.a,b=a*Math.sqrt(1-e*e),c=a*e,f=frame(-5.5,5.5,-4.2,4.2),fn=x=>b*Math.sqrt(Math.max(0,1-x*x/(a*a)));
+  const dir=[b,c],base=-c,yBase=0;
+  const aa=dir[0]*dir[0]/(a*a)+dir[1]*dir[1]/(b*b), bb=2*((base*dir[0])/(a*a)+(yBase*dir[1])/(b*b)), cc=base*base/(a*a)+yBase*yBase/(b*b)-1, disc=bb*bb-4*aa*cc;
+  const ts=disc>=0?[(-bb-Math.sqrt(disc))/(2*aa),(-bb+Math.sqrt(disc))/(2*aa)]:[];
+  const pts=ts.map(t=>[base+t*dir[0],yBase+t*dir[1]]), chord=pts.length===2?Math.hypot(pts[0][0]-pts[1][0],pts[0][1]-pts[1][1]):0;
+  let svg=axes(f,1,1)+`<path d="${pathOf(f,fn,300)}" fill="none" stroke="${palette.cyan}" stroke-width="3"/>`+`<path d="${pathOf(f,x=>-fn(x),300)}" fill="none" stroke="${palette.cyan}" stroke-width="3"/>`;
+  if(pts.length===2) svg+=line(f,pts[0][0],pts[0][1],pts[1][0],pts[1][1],palette.green,3);
+  svg+=line(f,-c,0,c,0,palette.amber,2,'6 5')+point(f,-c,0,palette.amber,5)+point(f,c,0,palette.amber,5)+point(f,0,b,palette.pink,6);
+  pts.forEach(p=>{svg+=point(f,p[0],p[1],palette.green,5);});
+  return result(svg,[['离心率 e',fmt(e,3)],['半短轴 b',fmt(b)],['焦距 c',fmt(c)],['定向弦长',fmt(chord)]],`a = ${fmt(a,2)}，b = a√(1−e²) = ${fmt(b)}\ne = ${fmt(e,3)}，c = ae = ${fmt(c)}\n过 F₁ 的垂线方向：(${fmt(b,2)}, ${fmt(c,2)})\n椭圆方程：x²/${fmt(a*a,2)} + y²/${fmt(b*b,2)} = 1`,'焦点与定向弦同步变化','good');
+}
+function renderHyperbola(){
+  const e=values.e,a=1,b=Math.sqrt(e*e-1),c=e,f=frame(-4,4,-3.2,3.2),up=x=>Math.abs(x)>a?b*Math.sqrt(x*x-1):NaN;
+  let svg=axes(f,1,1)+`<path d="${pathOf(f,up)}" fill="none" stroke="${palette.cyan}" stroke-width="3"/><path d="${pathOf(f,x=>-up(x))}" fill="none" stroke="${palette.cyan}" stroke-width="3"/>`+line(f,-4,-b*4,4,b*4,palette.violet,1,'7 6')+line(f,-4,b*4,4,-b*4,palette.violet,1,'7 6')+point(f,-c,0,palette.amber,6)+point(f,c,0,palette.amber,6);
+  return result(svg,[['离心率 e',fmt(e,3)],['半虚轴 b',fmt(b)],['焦距 c',fmt(c)],['渐近线斜率',fmt(b)]],`双曲线：x²−y²/${fmt(b*b,2)}=1\ne = ${fmt(e,3)}，c = ${fmt(c)}\n焦点：(${fmt(-c)},0)、(${fmt(c)},0)\n渐近线：y = ±${fmt(b)}x\n两支的开口由 e 控制`,'向量关系坐标化为双曲线参数','good');
+}
+function renderParabola(){
+  const h=values.h,x0=values.x0,fn=x=>x*x/(2*h)+h/2,y0=fn(x0),f=frame(-2.7,2.7,0,4.2),svg0=axes(f,1,.5);
+  let svg=svg0+`<path d="${pathOf(f,fn,300)}" fill="none" stroke="${palette.cyan}" stroke-width="3"/>`+line(f,f.xmin,0,f.xmax,0,palette.amber,2,'6 5')+line(f,0,h,0,h,palette.pink,2)+point(f,0,h,palette.pink,6)+point(f,x0,y0,palette.green,7)+line(f,x0,0,x0,y0,palette.green,1,'4 4');
+  return result(svg,[['定点高度 h',fmt(h,2)],['观察点 y₀',fmt(y0)],['抛物线顶点',`(0, ${fmt(h/2)})`],['距离差',fmt(Math.abs(y0)-Math.hypot(x0,y0-h))]],`定点：F=(0,${fmt(h,2)})\n观察点：P=(${fmt(x0,2)},${fmt(y0)})\n|y| = PF\n轨迹：y = x²/(2h) + h/2\n顶点：V=(0,${fmt(h/2)})`,'距离相等 → 轨迹方程','good');
+}
+function renderSequence(){
+  const r=values.r,n=Math.round(values.n),a=[1],s=[1],q=[1];
+  for(let k=2;k<=n;k++){const next=((1+(k-2)*r)/((k-1)*r))*a[k-2];a.push(next);s.push(s[k-2]+next);q.push(1+(k-1)*r);}
+  const max=Math.max(...a)*1.25,f=frame(.5,n+.5,0,max),barW=Math.min(38,Math.max(12,340/n));
+  let svg=axes(f,1,Math.max(1,Math.ceil(max/5)))+a.map((value,i)=>{const x=i+1;return `<rect x="${f.X(x)-barW/2}" y="${f.Y(value)}" width="${barW}" height="${f.Y(0)-f.Y(value)}" rx="5" fill="${palette.blue}" opacity=".8"><title>a${x} = ${fmt(value)}</title></rect><text x="${f.X(x)}" y="${f.Y(value)-8}" text-anchor="middle" fill="${palette.text}" font-size="11">${fmt(value,1)}</text>`;}).join('');
+  const qMax=Math.max(...q), qPath=q.map((value,i)=>`${i?'L':'M'} ${f.X(i+1)} ${f.Y(value/qMax*max)} `).join('');
+  svg+=`<path d="${qPath}" fill="none" stroke="${palette.amber}" stroke-width="3"/>`+`<text x="${f.left+12}" y="${f.top+20}" fill="${palette.blue}" font-size="13">aₙ</text><text x="${f.left+50}" y="${f.top+20}" fill="${palette.amber}" font-size="13">Sₙ/aₙ × ${fmt(max/qMax,1)}</text>`;
+  return result(svg,[['末项 aₙ',fmt(a[n-1])],['前 n 项和 Sₙ',fmt(s[n-1])],['比值 qₙ',fmt(q[n-1])],['公差 r',fmt(r,2)]],`a₁ = 1\nr = ${fmt(r,3)}\nSₙ/aₙ = 1 + (n−1)r\n显示 n = ${n}\naₙ = ${fmt(a[n-1])}\nSₙ = ${fmt(s[n-1])}`,'从 Sₙ/aₙ 反推通项','good');
+}
+function renderFibonacci(){
+  const n=Math.round(values.n),seq=[values.u1,values.u2];
+  for(let i=2;i<n;i++)seq.push(seq[i-1]+seq[i-2]);
+  const logs=seq.map(v=>Math.log10(Math.max(1,v))), max=Math.max(...logs,3)*1.12,f=frame(.5,n+.5,0,max),barW=Math.min(34,Math.max(12,300/n));
+  let svg=axes(f,1,1)+seq.map((value,i)=>`<rect x="${f.X(i+1)-barW/2}" y="${f.Y(logs[i])}" width="${barW}" height="${f.Y(0)-f.Y(logs[i])}" rx="5" fill="${logs[i]>=3?palette.pink:palette.violet}" opacity=".85"/><text x="${f.X(i+1)}" y="${f.Y(logs[i])-7}" text-anchor="middle" fill="${palette.text}" font-size="10">${value>999?value.toExponential(1):value}</text>`).join('');
+  svg+=line(f,.5,3,n+.5,3,palette.amber,2,'7 6')+`<text x="${f.X(n)-10}" y="${f.Y(3)-10}" text-anchor="end" fill="${palette.amber}" font-size="12">1000</text>`;
+  return result(svg,[['uₙ',fmtInt(seq[n-1])],['log₁₀ uₙ',fmt(logs[n-1],2)],['阈值',seq[n-1]>1000?'已超过 1000':'未超过 1000'],['递推项数',`${n} 项`]],`u₁=${values.u1}，u₂=${values.u2}\nuₙ=uₙ₋₁+uₙ₋₂\n第 ${n} 项下界：${seq[n-1]}\n图中纵轴使用 log₁₀，便于观察快速增长`,'严格递推下界与增长速度','good');
+}
+function renderMarkov(){
+  const pA=values.pA,pB=values.pB,n=Math.round(values.n),p=[1];
+  for(let i=1;i<n;i++)p.push(pA*p[i-1]+(1-pB)*(1-p[i-1]));
+  const stable=(1-pB)/(2-pA-pB),f=frame(1,n,.0,1),pathA=p.map((v,i)=>`${i?'L':'M'} ${f.X(i+1)} ${f.Y(v)} `).join(''),pathB=p.map((v,i)=>`${i?'L':'M'} ${f.X(i+1)} ${f.Y(1-v)} `).join('');
+  const svg=axes(f,Math.max(1,Math.ceil(n/5)),.2)+`<path d="${pathA}" fill="none" stroke="${palette.cyan}" stroke-width="3"/><path d="${pathB}" fill="none" stroke="${palette.amber}" stroke-width="3"/>`+line(f,1,stable,n,stable,palette.green,2,'7 6')+`<text x="${f.X(1)+8}" y="${f.Y(p[0])-12}" fill="${palette.cyan}" font-size="12">甲</text><text x="${f.X(1)+8}" y="${f.Y(1-p[0])+18}" fill="${palette.amber}" font-size="12">乙</text>`;
+  return result(svg,[['P(第 n 次甲投)',fmt(p[n-1])],['稳定比例',fmt(stable)],['甲命中率',fmt(pA,2)],['乙命中率',fmt(pB,2)]],`P₁=1：第一次由甲投\nPₙ₊₁ = ${fmt(pA,2)}Pₙ + (1−${fmt(pB,2)})(1−Pₙ)\n第 ${n} 次由甲投：${fmt(p[n-1])}\n长期稳定比例：${fmt(stable)}`,'命中留在原状态，未中切换','good');
+}
+function renderChi(){
+  const sens=values.sens,falseRate=values.false,n=1000,a=200*sens,b=200-a,c=800*falseRate,d=800-c,chi=n*Math.pow(a*d-b*c,2)/((a+b)*(c+d)*(a+c)*(b+d)),critical=10.828,barF=frame(0,Math.max(20,chi*1.08),0,1);
+  let svg=`<rect x="90" y="72" width="520" height="255" rx="14" fill="rgba(255,255,255,.04)" stroke="${palette.grid}"/><line x1="90" y1="155" x2="610" y2="155" stroke="${palette.grid}"/><line x1="350" y1="72" x2="350" y2="327" stroke="${palette.grid}"/><text x="220" y="108" text-anchor="middle" fill="${palette.muted}" font-size="14">检查阳性</text><text x="480" y="108" text-anchor="middle" fill="${palette.muted}" font-size="14">检查阴性</text><text x="115" y="140" fill="${palette.text}" font-size="14">患病组</text><text x="115" y="235" fill="${palette.text}" font-size="14">未患病组</text><text x="220" y="146" text-anchor="middle" fill="${palette.green}" font-size="22">${fmtInt(a)}</text><text x="480" y="146" text-anchor="middle" fill="${palette.text}" font-size="22">${fmtInt(b)}</text><text x="220" y="240" text-anchor="middle" fill="${palette.amber}" font-size="22">${fmtInt(c)}</text><text x="480" y="240" text-anchor="middle" fill="${palette.text}" font-size="22">${fmtInt(d)}</text><text x="90" y="370" fill="${palette.muted}" font-size="13">χ² 统计量与 α=0.001 临界值 10.828 比较</text>`;
+  const y=barF.Y(.72), x0=barF.X(0), xCritical=barF.X(critical), xChi=barF.X(chi), width=barF.plotW;
+  svg+=`<line x1="${x0}" y1="${y}" x2="${barF.X(Math.max(20,chi*1.08))}" y2="${y}" stroke="${palette.grid}" stroke-width="12" stroke-linecap="round"/><line x1="${x0}" y1="${y}" x2="${xCritical}" y2="${y}" stroke="${palette.green}" stroke-width="12" stroke-linecap="round"/><circle cx="${xChi}" cy="${y}" r="9" fill="${chi>=critical?palette.pink:palette.green}" stroke="#fff" stroke-width="2"/><line x1="${xCritical}" y1="${y-28}" x2="${xCritical}" y2="${y+28}" stroke="${palette.amber}" stroke-width="3"/><text x="${xCritical}" y="${y-38}" text-anchor="middle" fill="${palette.amber}" font-size="12">10.828</text><text x="${xChi}" y="${y+42}" text-anchor="middle" fill="${palette.text}" font-size="12">χ²=${fmt(chi,2)}</text>`;
+  return result(svg,[['χ²',fmt(chi,3)],['临界值',fmt(critical,3)],['病例检出率',fmt(sens,2)],['对照误报率',fmt(falseRate,2)]],`患病组：${fmtInt(a)} / ${fmtInt(b)}\n未患病组：${fmtInt(c)} / ${fmtInt(d)}\nχ² = ${fmt(chi,3)}\n判断：${chi>critical?'拒绝独立性假设，有关联':'暂不能拒绝独立性假设'}`,chi>critical?'超过临界值：有统计关联':'未越过临界值：证据不足',chi>critical?'good':'warn');
+}
+function renderLinear(){
+  const c=values.c,vertices=[[0,-1],[1,0],[1.5,-1]],score=p=>p[0]+c*p[1],best=vertices.reduce((p,v)=>score(v)>score(p)?v:p,vertices[0]),f=frame(-.4,2.1,-1.5,1.5);
+  let svg=axes(f,.5,.5)+`<polygon points="${vertices.map(p=>`${f.X(p[0])},${f.Y(p[1])}`).join(' ')}" fill="rgba(141,242,189,.18)" stroke="${palette.green}" stroke-width="2"/>`+line(f,-.4,2+.4*c,2.1,-.1-2.1*c,palette.amber,2,'7 6')+vertices.map((p,i)=>point(f,p[0],p[1],p[0]===best[0]&&p[1]===best[1]?palette.pink:palette.green,7)+`<text x="${f.X(p[0])+8}" y="${f.Y(p[1])-10}" fill="${palette.text}" font-size="12">V${i+1}</text>`).join('');
+  return result(svg,[['目标系数 c',fmt(c,2)],['最优点',`(${fmt(best[0],2)},${fmt(best[1],2)})`],['最大值 z',fmt(score(best))],['可行域顶点','3 个']],`约束：2x+y≤2，x−y≥1，y≥−1\nz = x + ${fmt(c,2)}y\n顶点：${vertices.map(p=>`(${p[0]},${p[1]})`).join('、')}\n最优点：(${fmt(best[0],2)},${fmt(best[1],2)})`,'目标等值线平移到最优顶点','good');
+}
+function project3(x,y,z){return [450+(x-y)*58,350-(x+y)*28-z*36];}
+function renderSpace(){
+  const h=values.h,t=values.t,u=[3,0,0],v=[t,2,h],dot=u[0]*v[0]+u[1]*v[1]+u[2]*v[2],lu=Math.hypot(...u),lv=Math.hypot(...v),angle=Math.acos(Math.max(-1,Math.min(1,dot/(lu*lv))))*180/Math.PI,O=project3(0,0,0),U=project3(...u),V=project3(...v),X=project3(4,0,0),Y=project3(0,4,0),Z=project3(0,0,6);
+  const svg=`<line x1="${O[0]}" y1="${O[1]}" x2="${X[0]}" y2="${X[1]}" stroke="${palette.muted}"/><line x1="${O[0]}" y1="${O[1]}" x2="${Y[0]}" y2="${Y[1]}" stroke="${palette.muted}"/><line x1="${O[0]}" y1="${O[1]}" x2="${Z[0]}" y2="${Z[1]}" stroke="${palette.muted}"/>${line({X:x=>x,Y:y=>y},O[0],O[1],U[0],U[1],palette.cyan,4)}${line({X:x=>x,Y:y=>y},O[0],O[1],V[0],V[1],palette.amber,4)}<polygon points="${[O,U,[U[0]+V[0]-O[0],U[1]+V[1]-O[1]],V].map(p=>p.join(',')).join(' ')}" fill="rgba(99,216,255,.12)" stroke="${palette.grid}"/> <circle cx="${O[0]}" cy="${O[1]}" r="6" fill="${palette.text}"/><circle cx="${U[0]}" cy="${U[1]}" r="6" fill="${palette.cyan}"/><circle cx="${V[0]}" cy="${V[1]}" r="6" fill="${palette.amber}"/><text x="${U[0]+10}" y="${U[1]}" fill="${palette.cyan}" font-size="14">u</text><text x="${V[0]+10}" y="${V[1]}" fill="${palette.amber}" font-size="14">v</text><text x="${Z[0]+8}" y="${Z[1]}" fill="${palette.muted}" font-size="13">z</text>`;
+  return result(svg,[['u·v',fmt(dot)],['|u|',fmt(lu)],['|v|',fmt(lv)],['夹角 θ',`${fmt(angle,2)}°`]],`u = (3,0,0)\nv = (${fmt(t,2)},2,${fmt(h,2)})\nu·v = ${fmt(dot)}\ncos θ = ${fmt(dot/(lu*lv))}\nθ = ${fmt(angle,2)}°`,'空间几何坐标化','good');
+}
+function renderSetD(){
+  const x=values.x, f=frame(-4,4,-1,1), y=0,scale=f.X(4)-f.X(-4), px=f.X(x), origin=f.X(0); let svg=`<line x1="${f.left}" y1="270" x2="${f.left+f.plotW}" y2="270" stroke="${palette.text}" stroke-width="2"/>`;
+  for(let k=-4;k<=4;k++) svg+=`<line x1="${f.X(k)}" y1="262" x2="${f.X(k)}" y2="278" stroke="${palette.muted}"/><text x="${f.X(k)}" y="300" text-anchor="middle" fill="${palette.muted}" font-size="12">${k}</text>`;
+  if(x<0){const end=-x;svg+=`<line x1="${origin}" y1="270" x2="${f.X(end)}" y2="270" stroke="${palette.green}" stroke-width="10" stroke-linecap="round"/>`+point(f,0,0,palette.green,7)+point(f,end,0,palette.green,7);}
+  else if(Math.abs(x)<.005){svg+=`<line x1="${f.left}" y1="270" x2="${origin-8}" y2="270" stroke="${palette.amber}" stroke-width="10" stroke-linecap="round"/>`+`<path d="M ${f.left} 270 l 12 -7 v 14 z" fill="${palette.amber}"/>`;}
+  else {const end=-x;svg+=`<line x1="${f.left}" y1="270" x2="${f.X(end)}" y2="270" stroke="${palette.cyan}" stroke-width="10" stroke-linecap="round"/>`+`<line x1="${origin+8}" y1="270" x2="${f.left+f.plotW}" y2="270" stroke="${palette.green}" stroke-width="10" stroke-linecap="round"/>`+`<path d="M ${f.left} 270 l 12 -7 v 14 z" fill="${palette.cyan}"/><path d="M ${f.left+f.plotW} 270 l -12 -7 v 14 z" fill="${palette.green}"/>`+point(f,end,0,palette.cyan,7)+point(f,0,0,palette.green,7);}
+  const type=x<0?'(0, −x₀)':Math.abs(x)<.005?'(−∞, 0)':`(−∞, −x₀] ∪ (0, +∞)`;
+  return result(svg,[['基点 x₀',fmt(x,2)],['D(x₀)',type],['端点 −x₀',fmt(-x,2)],['分段',x<0?'x₀<0':Math.abs(x)<.005?'x₀=0':'x₀>0']],`f(x₀) 的增量集合：D(x₀)\nx₀ = ${fmt(x,2)}\nD(x₀) = ${type}\n绿色：包含正半轴；蓝色：左侧区间\n端点开闭是证明中的关键`,'按正负分段，观察集合包含关系','good');
+}
+function ribbonY(x){const rad=16/((x+2)*(x+2))-(x-2)*(x-2);return rad>=0?Math.sqrt(rad):NaN;}
+function renderRibbon(){
+  const x0=values.x, y0=ribbonY(x0),f=frame(-1.8,3.8,-.2,3.2),fn=x=>ribbonY(x);let svg=axes(f,1,.5)+`<path d="${pathOf(f,fn,360)}" fill="none" stroke="${palette.cyan}" stroke-width="3"/><path d="${pathOf(f,x=>-fn(x),360)}" fill="none" stroke="${palette.violet}" stroke-width="2"/>`+point(f,x0,y0,palette.green,7)+line(f,x0,0,x0,y0,palette.green,1,'5 5');
+  let max=-Infinity,maxX=NaN;for(let i=0;i<=1000;i++){const x=f.xmin+(f.xmax-f.xmin)*i/1000,y=fn(x);if(Number.isFinite(y)&&y>max){max=y;maxX=x;}}
+  return result(svg,[['观察 x₀',fmt(x0,2)],['y₀',fmt(y0)],['第一象限最大 y',fmt(max)],['最大点 x',fmt(maxX,2)]],`距离积条件：|PF|·d(P,x=−2)=4\ny² = 16/(x+2)² − (x−2)²\nP=(${fmt(x0,2)},${fmt(y0)})\n曲线定义域由根号内非负决定`,'新定义曲线的方程化与最值','good');
+}
+function renderCube(){
+  const L=values.L,s=95*L,ox=450,oy=330,dx=150*L,dy=85*L,dz=170*L;
+  const p=(x,y,z)=>[ox+(x-y)*dx/2,oy+(x+y)*dy/2-z*dz/2],A=p(0,0,0),B=p(1,0,0),C=p(1,1,0),D=p(0,1,0),A1=p(0,0,1),B1=p(1,0,1),C1=p(1,1,1),D1=p(0,1,1),hex=[p(.5,0,.5),p(1,.5,.5),p(1,.5,0),p(.5,1,.5),p(0,.5,.5),p(0,.5,1)];
+  const edge=(a,b)=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${palette.muted}" stroke-width="2"/>`;let svg=`<polygon points="${hex.map(v=>v.join(',')).join(' ')}" fill="rgba(141,242,189,.28)" stroke="${palette.green}" stroke-width="4"/>`+[edge(A,B),edge(B,C),edge(C,D),edge(D,A),edge(A,A1),edge(B,B1),edge(C,C1),edge(D,D1),edge(A1,B1),edge(B1,C1),edge(C1,D1),edge(D1,A1)].join('')+`<text x="${hex[0][0]+8}" y="${hex[0][1]-10}" fill="${palette.green}" font-size="14">正六边形截面</text>`;
+  return result(svg,[['棱长 L',fmt(L,2)],['截面面积',fmt(3*Math.sqrt(3)*L*L/4)],['截面边数','6'],['最大化结构','等角截面']],`正方体棱长：L=${fmt(L,2)}\n最大截面：正六边形\nSₘₐₓ = 3√3L²/4 = ${fmt(3*Math.sqrt(3)*L*L/4)}\n图中绿色平面表示对称截面`,'三组棱等角 → 正六边形最优','good');
+}
+function renderAbsLog(){
+  const x0=values.x,fn=x=>Math.abs(2*x-1)-2*Math.log(x),f=frame(.05,3,-1,8);
+  const svg=axes(f,.5,1)+`<path d="${pathOf(f,fn,360)}" fill="none" stroke="${palette.cyan}" stroke-width="3"/>`+line(f,.5,-1,.5,8,palette.amber,2,'7 6')+point(f,1,1,palette.green,7)+point(f,x0,fn(x0),palette.pink,7);
+  return result(svg,[['观察 x₀',fmt(x0,2)],['f(x₀)',fmt(fn(x0))],['最小值',fmt(1)],['极小点','x=1']],`f(x)=|2x−1|−2ln x
+分段点 x=1/2：${fmt(fn(.5))}
+极小点 x=1：f(1)=1
+当前点：(${fmt(x0,2)}, ${fmt(fn(x0))})
+先分段，再比较分段点与驻点`,'绝对值分段与导数最值','good');
+}
+function renderPaperFold(){
+  const n=Math.round(values.n),series=[];
+  for(let k=1;k<=n;k++)series.push((k+1)*240/2**k);
+  const max=Math.max(...series)*1.25,f=frame(.5,n+.5,0,max),barW=Math.min(42,Math.max(14,330/n));
+  const svg=axes(f,1,Math.max(20,Math.ceil(max/4)*10))+series.map((v,i)=>`<rect x="${f.X(i+1)-barW/2}" y="${f.Y(v)}" width="${barW}" height="${f.Y(0)-f.Y(v)}" rx="5" fill="${palette.blue}" opacity=".84"/><text x="${f.X(i+1)}" y="${f.Y(v)-8}" text-anchor="middle" fill="${palette.text}" font-size="11">${fmt(v,1)}</text>`).join('');
+  const total=series.reduce((sum,v)=>sum+v,0);
+  return result(svg,[['对折次数 n',`${n} 次`],['第 n 次规格数',`${n+1} 种`],['Sₙ',fmt(series[n-1])],['累计总和',fmt(total)]],`20×12 纸张模型
+第 k 次不同规格数：k+1
+Sₖ=(k+1)·240/2ᵏ
+当前 n=${n}：Sₙ=${fmt(series[n-1])}
+ΣSₖ（k=1…n）=${fmt(total)}`,'规格计数转等比错位求和','good');
+}
+function renderQuiz(){
+  const pA=values.pA,pB=values.pB,ea=20*pA+80*pA*pB,eb=80*pB+20*pA*pB,f=frame(0,2,0,110),barW=36;
+  const svg=axes(f,1,20)+`<rect x="${f.X(.65)-barW/2}" y="${f.Y(ea)}" width="${barW}" height="${f.Y(0)-f.Y(ea)}" rx="6" fill="${palette.cyan}"/><rect x="${f.X(1.35)-barW/2}" y="${f.Y(eb)}" width="${barW}" height="${f.Y(0)-f.Y(eb)}" rx="6" fill="${palette.amber}"/><text x="${f.X(.65)}" y="${f.Y(ea)-10}" text-anchor="middle" fill="${palette.text}" font-size="13">${fmt(ea,1)}</text><text x="${f.X(1.35)}" y="${f.Y(eb)-10}" text-anchor="middle" fill="${palette.text}" font-size="13">${fmt(eb,1)}</text><text x="${f.X(.65)}" y="${f.Y(0)+28}" text-anchor="middle" fill="${palette.cyan}" font-size="13">先 A</text><text x="${f.X(1.35)}" y="${f.Y(0)+28}" text-anchor="middle" fill="${palette.amber}" font-size="13">先 B</text>`;
+  return result(svg,[['先答 A 期望',fmt(ea,1)],['先答 B 期望',fmt(eb,1)],['甲题正确率',fmt(pA,2)],['乙题正确率',fmt(pB,2)]],`A题答对得20分，B题答对得80分
+答对第一题才进入第二题
+E_A=20p_A+80p_Ap_B=${fmt(ea,1)}
+E_B=80p_B+20p_Ap_B=${fmt(eb,1)}
+建议：${ea>eb?'先答 A':'先答 B'}`,'分布列比较答题顺序','good');
+}
+function renderTrigZero(){
+  const omega=values.omega,count=Math.floor(omega)+1,f=frame(0,2*Math.PI,-1,1),dots=[];
+  for(let k=0;k<count;k++){const x=2*Math.PI*k/omega;dots.push(point(f,x,0,k===count-1?palette.pink:palette.cyan,7)+`<text x="${f.X(x)}" y="${f.Y(0)-14}" text-anchor="middle" fill="${palette.text}" font-size="11">${k}</text>`);}
+  const svg=axes(f,Math.PI/2,.5)+line(f,0,0,2*Math.PI,0,palette.grid,3)+dots.join('');
+  return result(svg,[['ω',fmt(omega,2)],['零点个数',`${count} 个`],['计数条件',`0≤k≤${fmt(omega,2)}`],['恰 3 个零点',omega>=2&&omega<3?'是':'否']],`f(x)=cos(ωx)−1
+零点：x=2kπ/ω
+在 [0,2π] 内等价于 0≤k≤ω
+零点个数=floor(ω)+1
+当前 ω=${fmt(omega,2)}，共有 ${count} 个零点`,'区间零点计数转整数个数','good');
+}
+function renderCommonMin(){
+  const a=values.a,f=frame(-2.5,3,-2,8),fPath=[],gPath=[];
+  for(let i=0;i<=360;i++){
+    const x=f.xmin+(f.xmax-f.xmin)*i/360;
+    fPath.push([x,Math.exp(x)-a*x]);
+    if(x>0)gPath.push([x,a*x-Math.log(x)]);
+  }
+  const pathF=fPath.map((v,i)=>`${i?'L':'M'} ${f.X(v[0])} ${f.Y(v[1])}`).join(' '),pathG=gPath.map((v,i)=>`${i?'L':'M'} ${f.X(v[0])} ${f.Y(v[1])}`).join(' '),mf=a-a*Math.log(a),mg=1+Math.log(a),xf=Math.log(a),xg=1/a;
+  const svg=axes(f,1,1)+`<path d="${pathF}" fill="none" stroke="${palette.cyan}" stroke-width="3"/><path d="${pathG}" fill="none" stroke="${palette.amber}" stroke-width="3"/>`+point(f,xf,mf,palette.cyan,7)+point(f,xg,mg,palette.amber,7)+line(f,xf,-2,xf,mf,palette.cyan,1,'7 6')+line(f,xg,-2,xg,mg,palette.amber,1,'7 6');
+  return result(svg,[['参数 a',fmt(a,2)],['min f',fmt(mf)],['min g',fmt(mg)],['差值',fmt(mf-mg)]],`f(x)=eˣ−ax，最小值：a−a ln a
+g(x)=ax−ln x，最小值：1+ln a
+f 极小点 x=ln a=${fmt(xf,2)}
+g 极小点 x=1/a=${fmt(xg,2)}
+相同最小值的交汇参数：a=1`,Math.abs(mf-mg)<.025?'两函数最小值相同':'比较两个极小值','good');
+}
+function renderTriangle(){
+  const A=values.A,C=Math.PI/4,B=Math.PI-A-C,f=frame(-.2,1.8,-.2,1.2),pA=[0,0],pB=[1,0],pC=[Math.cos(A),Math.sin(A)],svg=`<polygon points="${[pA,pB,pC].map(p=>`${f.X(p[0])},${f.Y(p[1])}`).join(' ')}" fill="rgba(99,216,255,.12)" stroke="${palette.cyan}" stroke-width="3"/>`+line(f,pA[0],pA[1],pC[0],pC[1],palette.green,3)+line(f,pB[0],pB[1],pC[0],pC[1],palette.amber,3)+`<text x="${f.X(.1)}" y="${f.Y(.08)}" fill="${palette.text}" font-size="14">A=${fmt(A*180/Math.PI,1)}°</text>`+`<text x="${f.X(.82)}" y="${f.Y(.08)}" fill="${palette.text}" font-size="14">B=${fmt(B*180/Math.PI,1)}°</text>`+`<text x="${f.X(.44)}" y="${f.Y(.98)}" fill="${palette.text}" font-size="14">C=45°</text>`;
+  const lhs=2*Math.sin(A-C),rhs=Math.sin(B);
+  return result(svg,[['A',`${fmt(A*180/Math.PI,1)}°`],['B',`${fmt(B*180/Math.PI,1)}°`],['C','45.0°'],['关系误差',fmt(lhs-rhs,4)]],`A+B=3C，A+B+C=π
+所以 C=π/4
+2sin(A−C) 与 sinB 应相等
+当前 A=${fmt(A*180/Math.PI,1)}°，B=${fmt(B*180/Math.PI,1)}°
+正弦定理再把角关系转成边长` ,Math.abs(lhs-rhs)<.01?'满足三角关系':'调节 A 到有效三角形范围','good');
+}
+function renderDihedral(){
+  const h=values.h,n1=[0,0,1],n2=[0,-h,-2],dot=Math.abs(n1[2]*n2[2]),theta=Math.acos(dot/(Math.hypot(...n1)*Math.hypot(...n2)))*180/Math.PI,f=frame(-1,5,-1,5),O=[0,0],A=[0,3],B=[0,0],C=[3,0],svg=axes(f,1,1)+line(f,O[0],O[1],A[0],A[1],palette.cyan,4)+line(f,O[0],O[1],C[0],C[1],palette.amber,4)+line(f,O[0],O[1],2.3,2.3*h/2,palette.green,2,'6 5')+`<path d="M ${f.X(.9)} ${f.Y(0)} Q ${f.X(1.15)} ${f.Y(.6)} ${f.X(0)} ${f.Y(.9)}" fill="none" stroke="${palette.pink}" stroke-width="3"/><text x="${f.X(1.7)}" y="${f.Y(.15)}" fill="${palette.amber}" font-size="13">n₂</text><text x="${f.X(.1)}" y="${f.Y(2.8)}" fill="${palette.cyan}" font-size="13">n₁</text>`;
+  return result(svg,[['高度参数 h',fmt(h,2)],['cos θ',fmt(dot/(Math.hypot(...n1)*Math.hypot(...n2)))],['二面角 θ',`${fmt(theta,2)}°`],['法向量 n₂',`(0,−${fmt(h,1)},−2)`]],`用两个平面的法向量计算夹角
+n₁=(0,0,1)
+n₂=(0,−h,−2)
+cosθ=|n₁·n₂|/(|n₁||n₂|)
+θ=${fmt(theta,2)}°
+图中两条射线表示法向量投影`,'二面角转空间向量夹角','good');
+}
+function renderStop(){
+  const N=Math.round(values.N),p=values.p,tail=Math.min(N-1,Math.max(1,Math.round(values.k))),probs=[];
+  for(let k=1;k<=N;k++)probs.push(k<N?(1-p)**(k-1)*p:(1-p)**(N-1));
+  const f=frame(.5,N+.5,0,Math.max(...probs)*1.25),barW=Math.min(42,Math.max(14,300/N));
+  const svg=axes(f,1,.1)+probs.map((v,i)=>`<rect x="${f.X(i+1)-barW/2}" y="${f.Y(v)}" width="${barW}" height="${f.Y(0)-f.Y(v)}" rx="5" fill="${i+1===N?palette.pink:palette.cyan}" opacity=".85"/><text x="${f.X(i+1)}" y="${f.Y(v)-8}" text-anchor="middle" fill="${palette.text}" font-size="10">${fmt(v,2)}</text>`).join('')+line(f,tail,0,tail,Math.max(...probs)*1.25,palette.amber,2,'7 6');
+  const survival=(1-p)**tail;
+  return result(svg,[['N',`${N}`],['p',fmt(p,2)],['P(X=N)',fmt(probs[N-1])],['P(X>'+tail+')',fmt(survival)]],`每次命中概率 p=${fmt(p,2)}
+X=第一次命中所在次数，最多进行 N 次
+P(X=k)=(1−p)ᵏ⁻¹p（k<N）
+P(X=N)=(1−p)ᴺ⁻¹
+P(X>${tail})=(1−p)^${tail}=${fmt(survival)}`,'停止规则下的分布列与无记忆性','good');
+}
+function renderBlockGP(){
+  const m=Math.round(values.m),f=frame(0,10,1,1.7),points=[];
+  for(let i=0;i<=10;i++){const q=Math.cbrt((i+2)/(i+1));points.push([i,q]);}
+  const path=points.map((p,i)=>`${i?'L':'M'} ${f.X(p[0])} ${f.Y(p[1])}`).join(' '),q=Math.cbrt((m+2)/(m+1));
+  const svg=axes(f,1,.1)+`<path d="${path}" fill="none" stroke="${palette.cyan}" stroke-width="3"/>`+point(f,m,q,palette.green,7)+line(f,m,1,m,q,palette.green,1,'5 5');
+  return result(svg,[['起点模类 m',`${m}`],['q³',fmt(q**3,4)],['q 上界',fmt(q,4)],['极限 q',fmt(1,4)]],`三项块和 Tₙ=2n
+连续 9 项按起点模 3 分类
+q³=(m+2)/(m+1)
+当前 m=${m}：q≤${fmt(q,4)}
+最大情形 m=0：q=∛(3/2)`,'块和差分＋起点分类＋等比约束','good');
+}
+
+function renderAltRec(){
+  const n=Math.round(values.n),a=[];
+  for(let i=1;i<=n;i++) a.push(i%2?3*((i+1)/2)-2:3*(i/2)-1);
+  const f=frame(.5,n+.5,0,Math.max(...a)*1.25),barW=Math.min(36,Math.max(12,300/n));
+  const svg=axes(f,1,Math.max(1,Math.ceil(Math.max(...a)/5)))+a.map((v,i)=>`<rect x="${f.X(i+1)-barW/2}" y="${f.Y(v)}" width="${barW}" height="${f.Y(0)-f.Y(v)}" rx="5" fill="${i%2?palette.amber:palette.cyan}"/><text x="${f.X(i+1)}" y="${f.Y(v)-8}" text-anchor="middle" fill="${palette.text}" font-size="11">${fmt(v,0)}</text>`).join('');
+  const sum=a.reduce((s,v)=>s+v,0);
+  return result(svg,[['显示项数',`${n} 项`],['aₙ',fmt(a[n-1])],['奇数项',fmt(a.filter((v,i)=>(i+1)%2).length,0)],['前 n 项和',fmt(sum)]],`奇数项：a₂ₖ₋₁ = k
+偶数项：a₂ₖ = 2k
+当前 aₙ=${fmt(a[n-1])}
+前 n 项和=${fmt(sum)}
+分色显示奇偶两条子列`,'奇偶分组后分别求和','good');
+}
+function renderParamDerivative(){
+  const a=values.a,fn=x=>a*Math.exp(x)+a*a-x,f=frame(-3,2,-4,10),path=pathOf(f,fn,360),xmin=a>0?-Math.log(a):NaN,ymin=Number.isFinite(xmin)?fn(xmin):NaN;
+  const svg=axes(f,1,2)+`<path d="${path}" fill="none" stroke="${palette.cyan}" stroke-width="3"/>`+(Number.isFinite(xmin)?point(f,xmin,ymin,palette.green,7)+line(f,xmin,-4,xmin,ymin,palette.green,1,'6 5'):'');
+  return result(svg,[['参数 a',fmt(a,2)],['极小点',Number.isFinite(xmin)?`x=${fmt(xmin,2)}`:'不存在'],['最小值',Number.isFinite(ymin)?fmt(ymin):'−∞'],['单调性',a>0?'先减后增':'严格下降']],`f(x)=aeˣ+a²−x
+a=${fmt(a,2)}
+${a>0?`f′(x)=aeˣ−1，极小点 x=−ln a=${fmt(xmin,2)}，fₘᵢₙ=${fmt(ymin)}`:'a≤0 时 f′(x)<0，函数向右递减'}
+参数正负决定是否存在极小值`,'参数符号决定导数结构',a>0?'good':'warn');
+}
+function renderCenterSym(){
+  const a=values.a,b=values.b,fn=x=>Math.log(x/(2-x))+a*x+b*Math.pow(x-1,3),f=frame(.03,1.97,-8,8),svg=axes(f,.5,2)+`<path d="${pathOf(f,fn,360)}" fill="none" stroke="${palette.cyan}" stroke-width="3"/><path d="${pathOf(f,x=>fn(2-x),360)}" fill="none" stroke="${palette.amber}" stroke-width="2"/>`+point(f,1,a,palette.green,7)+line(f,1,-8,1,8,palette.green,1,'6 5');
+  return result(svg,[['中心横坐标','1'],['中心纵坐标',fmt(a,2)],['三次扰动 b',fmt(b,2)],['对称检验','f(x)+f(2−x)=2a']],`定义域：0<x<2
+f(x)=ln[x/(2−x)]+a+b(x−1)³
+f(2−x)=−ln[x/(2−x)]+a−b(x−1)³
+所以 f(x)+f(2−x)=2a
+中心：(${fmt(1)},${fmt(a,2)})`,'奇函数平移形成中心对称','good');
+}
+function renderDefinedSeq(){
+  const m=Math.round(values.m),N=Math.round(values.N),total=(4*m+2)*(4*m+1)/2,prob=N/total,f=frame(1,12,0,.3),vals=[];
+  for(let i=1;i<=12;i++) vals.push([i,Math.min(.3,N/((4*i+2)*(4*i+1)/2))]);
+  const svg=axes(f,1,.05)+`<path d="${vals.map((v,i)=>`${i?'L':'M'} ${f.X(v[0])} ${f.Y(v[1])}`).join(' ')}" fill="none" stroke="${palette.cyan}" stroke-width="3"/>`+line(f,1,.125,12,.125,palette.amber,2,'7 6')+point(f,m,Math.min(.3,prob),palette.green,7);
+  return result(svg,[['m',`${m}`],['Nₘ',`${N}`],['总数 C(4m+2,2)',fmt(total,0)],['Pₘ',fmt(prob,4)]],`总配对数：C(4m+2,2)=${fmt(total,0)}
+可分数对：Nₘ=${N}
+Pₘ=Nₘ/C(4m+2,2)=${fmt(prob,4)}
+目标下界：1/8=${fmt(.125,3)}
+当前${prob>.125?'超过':'未达到'}下界`,'新定义对象转概率下界',prob>.125?'good':'warn');
+}
+function setup(){
+  const groups=[...new Set(models.map(model=>model.group))];
+  $('modelNav').innerHTML=groups.map(group=>`<div class="model-group"><div class="model-group-title">${group}</div>${models.filter(model=>model.group===group).map(model=>`<button class="model-tab" data-model="${model.id}">${model.short}</button>`).join('')}</div>`).join('');
+  $('modelNav').addEventListener('click',event=>{const button=event.target.closest('[data-model]');if(button){activeId=button.dataset.model;loadModel();}});
+  loadModel();
+}
+function loadModel(){
+  const model=models.find(item=>item.id===activeId)||models[0];
+  values={};model.controls.forEach(control=>{values[control.id]=control.value;});
+  $('modelNav').querySelectorAll('[data-model]').forEach(button=>button.setAttribute('aria-pressed',button.dataset.model===model.id?'true':'false'));
+  $('modelEyebrow').textContent=model.eyebrow;$('modelTitle').textContent=model.title;$('modelSummary').textContent=model.summary;$('modelSources').innerHTML=model.sources.map(source=>`<span class="badge">${source}</span>`).join('');$('modelEquation').textContent=model.equation;$('modelSteps').innerHTML=model.steps.map((step,index)=>`<div class="step"><b>${index+1}</b><span>${step}</span></div>`).join('');
+  $('controls').innerHTML=model.controls.map(control=>`<div class="control"><label>${control.label}<strong><span data-value="${control.id}">${fmt(control.value,control.step<.1?2:control.step<1?2:0)}</span>${control.suffix}</strong></label><input type="range" id="control-${control.id}" min="${control.min}" max="${control.max}" step="${control.step}" value="${control.value}"></div>`).join('');
+  model.controls.forEach(control=>$(`control-${control.id}`).addEventListener('input',event=>{values[control.id]=Number(event.target.value);$(`model-${control.id}`)?.replaceChildren();const valueNode=document.querySelector(`[data-value="${control.id}"]`);if(valueNode)valueNode.textContent=fmt(values[control.id],control.step<.1?2:control.step<1?2:0);renderActive();}));
+  renderActive();
+}
+function renderActive(){
+  const model=models.find(item=>item.id===activeId)||models[0],out=model.render();$('scene').innerHTML=out.svg;$('metrics').innerHTML=out.metrics;$('readout').textContent=out.readout;$('status').textContent=out.status;$('status').className=`status ${out.kind||'good'}`;
+}
+setup();
+</script>
+</body>
+</html>
