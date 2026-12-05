@@ -46,7 +46,7 @@ let activeId = 'tangent';
 let values = {};
 
 const models = [
-  {id:'tangent', short:'切线参数', group:'函数', eyebrow:'函数与导数 · 参数判别', title:'过原点的两条切线', summary:'把“有两条过原点的切线”转化为切点横坐标的二次方程，直接看判别式如何决定切线条数。', sources:['2022 新高考Ⅰ Q15','2021 新高考Ⅰ Q7（同类切线条数）'], equation:'y=(x+a)eˣ，切点满足 x₀²+ax₀−a=0', steps:['设切点并写切线斜率','代入过原点条件得到关于 x₀ 的方程','用 Δ>0 且根不为 0 判定参数范围'], controls:[{id:'a',label:'参数 a',min:-8,max:4,step:.1,value:1,suffix:''}], render:renderTangent},
+  {id:'tangent', short:'切线参数', group:'函数', eyebrow:'函数与导数 · 参数判别', title:'过原点的两条切线', summary:'把“有两条过原点的切线”转化为切点横坐标的二次方程，直接看判别式如何决定切线条数。', sources:['2022 新高考Ⅰ Q15','2021 新高考Ⅰ Q7（同类切线条数）','2010 大纲版Ⅰ Q20（参数恒成立）'], equation:'y=(x+a)eˣ，切点满足 x₀²+ax₀−a=0', steps:['设切点并写切线斜率','代入过原点条件得到关于 x₀ 的方程','用 Δ>0 且根不为 0 判定参数范围'], controls:[{id:'a',label:'参数 a',min:-8,max:4,step:.1,value:1,suffix:''}], render:renderTangent},
   {id:'expmax', short:'指数最值', group:'函数', eyebrow:'函数与导数 · 恒成立取等', title:'指数分式的参数最值', summary:'观察 f(x)=(x+2)/(eˣ+a) 的最大值如何随 a 改变，体会“恒成立不等式 + 取等条件”的参数模型。', sources:['2026 新课标Ⅰ Q6','2024 新高考Ⅰ Q18'], equation:'f(x)=(x+2)/(eˣ+a)，eˣ≥x+1', steps:['把最大值条件改写为 eˣ+a≥x+2','研究 x+2−eˣ 的最大值','同时检查等号能否取得'], controls:[{id:'a',label:'参数 a',min:.1,max:3,step:.05,value:1,suffix:''}], render:renderExpMax},
   {id:'trig', short:'三角最值', group:'三角函数', eyebrow:'三角函数 · 切比雪夫结构', title:'5cos x − cos(5x+φ)', summary:'把高次三角式放进区间图像，观察极值点和相位 φ 的影响，对应近年压轴题中的换元与多项式化。', sources:['2025 新课标Ⅰ Q19','2026 新课标Ⅰ Q13'], equation:'5cos x−cos(5x+φ)，x∈[0,2π]', steps:['用 cos(5x) 的多倍角结构降次','在限定区间寻找极值','把“恒成立”转成函数最大值'], controls:[{id:'phi',label:'相位 φ',min:0,max:6.283,step:.01,value:0,suffix:' rad'}], render:renderTrig},
   {id:'ellipse', short:'椭圆弦长', group:'解析几何', eyebrow:'解析几何 · 椭圆综合', title:'椭圆、焦点与定向弦', summary:'调节离心率和半长轴，观察焦点、顶点以及过焦点的定向弦。弦长条件会把几何关系压缩成一个代数参数。', sources:['2022 新高考Ⅰ Q16','2025 新课标Ⅰ Q18','2024 新高考Ⅰ Q16'], equation:'x²/a²+y²/b²=1，c=ae，b=a√(1−e²)', steps:['由离心率确定 b 与 c 的关系','把几何垂直条件写成直线方向','联立椭圆方程求弦长或周长'], controls:[{id:'e',label:'离心率 e',min:.2,max:.9,step:.01,value:.5,suffix:''},{id:'a',label:'半长轴 a',min:2,max:5,step:.1,value:3,suffix:''}], render:renderEllipse},
@@ -73,7 +73,13 @@ const models = [
   {id:'altrec', short:'分段递推', group:'数列', eyebrow:'数列 · 奇偶分组', title:'奇偶交替递推数列', summary:'把 2021 年解答题的奇偶递推拆成两条等差子列，观察分组求和如何压缩递推。', sources:['2021 新高考Ⅰ Q17'], equation:'aₙ₊₁=aₙ+1（n奇），aₙ₊₂（n偶），a₂ₙ=3n−1', steps:['先写出前几项寻找奇偶结构','定义 bₙ=a₂ₙ 并求相邻差','将奇数项与偶数项配对求和'], controls:[{id:'n',label:'显示项数 n',min:4,max:20,step:1,value:10,suffix:' 项'}], render:renderAltRec},
   {id:'paramderiv', short:'参数导数', group:'函数', eyebrow:'函数与导数 · 分类讨论', title:'参数指数函数的最小值', summary:'对应 2023 年导数压轴，观察 a≤0 时单调下降与 a>0 时极小点 −ln a 的分界。', sources:['2023 新高考Ⅰ Q19'], equation:'f(x)=aeˣ+a²−x，a>0 时 xₘᵢₙ=−ln a', steps:['按 a 的正负讨论导数符号','a>0 时令 f′(x)=0 找极小点','把最小值不等式化成单变量函数'], controls:[{id:'a',label:'参数 a',min:-.8,max:3,step:.01,value:1,suffix:''}], render:renderParamDerivative},
   {id:'centersym', short:'中心对称', group:'函数', eyebrow:'函数与导数 · 对称与恒成立', title:'对数函数的中心对称', summary:'展示 2024 年导数题中 f(x)+f(2−x)=2a 的中心对称结构，并观察参数 b 对曲线的影响。', sources:['2024 新高考Ⅰ Q18'], equation:'f(x)=ln[x/(2−x)]+ax+b(x−1)³，中心(1,a)', steps:['计算 f(2−x) 并相加','由导数或不等式确定参数边界','把奇函数平移结构用于恒成立证明'], controls:[{id:'a',label:'中心高度 a',min:-3,max:3,step:.05,value:-2,suffix:''},{id:'b',label:'三次扰动 b',min:-3,max:3,step:.05,value:-.67,suffix:''}], render:renderCenterSym},
-  {id:'definedseq', short:'新定义数列', group:'创新', eyebrow:'新定义 · 分组构造与概率', title:'可分数列的概率下界', summary:'对应 2024 年新定义数列，输入可分数对数量，观察 Pₘ=Nₘ/C(4m+2,2) 与 1/8 下界的关系。', sources:['2024 新高考Ⅰ Q19'], equation:'Pₘ=Nₘ/C(4m+2,2)，目标证明 Pₘ>1/8', steps:['先枚举小规模可分数对','用归纳构造扩展可分数列','把构造数量转成概率下界'], controls:[{id:'m',label:'参数 m',min:1,max:12,step:1,value:3,suffix:''},{id:'N',label:'可分数对 Nₘ',min:1,max:300,step:1,value:13,suffix:' 对'}], render:renderDefinedSeq}
+  {id:'definedseq', short:'新定义数列', group:'创新', eyebrow:'新定义 · 分组构造与概率', title:'可分数列的概率下界', summary:'对应 2024 年新定义数列，输入可分数对数量，观察 Pₘ=Nₘ/C(4m+2,2) 与 1/8 下界的关系。', sources:['2024 新高考Ⅰ Q19'], equation:'Pₘ=Nₘ/C(4m+2,2)，目标证明 Pₘ>1/8', steps:['先枚举小规模可分数对','用归纳构造扩展可分数列','把构造数量转成概率下界'], controls:[{id:'m',label:'参数 m',min:1,max:12,step:1,value:3,suffix:''},{id:'N',label:'可分数对 Nₘ',min:1,max:300,step:1,value:13,suffix:' 对'}], render:renderDefinedSeq},
+  {id:'iterate', short:'函数迭代', group:'早年压轴', eyebrow:'函数与数列 · 迭代不变区间', title:'导数控制的函数迭代', summary:'用 f(x)=x−x ln x 迭代 aₙ₊₁=f(aₙ)，观察 (0,1) 不变、单调上升和收敛趋势。', sources:['2008 全国卷Ⅰ Q22'], equation:'aₙ₊₁=aₙ−aₙln aₙ，0<a₁<1', steps:['验证 f′(x)=−ln x>0','证明 f((0,1))⊂(0,1)','观察 aₙ<aₙ₊₁<1 与收敛速度'], controls:[{id:'x',label:'初值 a₁',min:.05,max:.95,step:.01,value:.25,suffix:''},{id:'n',label:'迭代次数 n',min:2,max:30,step:1,value:12,suffix:' 次'}], render:renderIterate},
+  {id:'paracircle', short:'抛物线圆', group:'早年压轴', eyebrow:'解析几何 · 交点判别与面积', title:'抛物线与圆的四交点', summary:'调节圆半径，实时显示 y²=x 与 (x−4)²+y²=r² 的交点数和判别式。', sources:['2009 全国卷Ⅰ Q21'], equation:'x²−7x+16−r²=0，x₁+x₂=7', steps:['联立抛物线与圆消去 y','用判别式判断两个正根','由交点位置计算四边形面积'], controls:[{id:'r',label:'圆半径 r',min:3.6,max:5.9,step:.01,value:4.5,suffix:''}], render:renderParaCircle},
+  {id:'critregion', short:'极值点区间', group:'早年压轴', eyebrow:'函数与导数 · 参数可行域', title:'两个极值点的参数区域', summary:'把 f(x)=x³+3bx²+3cx 的两个极值点区间条件画成 (b,c) 参数可行域。', sources:['2009 全国卷Ⅰ Q22'], equation:'f′(x)=3(x²+2bx+c)，x₁∈[−1,0]，x₂∈[1,2]', steps:['把根区间转成端点符号条件','在 (b,c) 平面取不等式交集','拖动参数观察极值点是否落入目标区间'], controls:[{id:'b',label:'参数 b',min:-2.5,max:1,step:.01,value:-.5,suffix:''},{id:'c',label:'参数 c',min:-1.5,max:2,step:.01,value:-.5,suffix:''}], render:renderCritRegion},
+  {id:'absorb', short:'吸收边界', group:'早年压轴', eyebrow:'概率 · 状态递推与决策', title:'吸收边界的胜负概率', summary:'用单轮得分 −1/0/+1 建立差分递推，观察边界 0、8 与中间状态的最终胜率。', sources:['2019 新课标Ⅰ Q21'], equation:'pᵢ=αpᵢ₊₁+βpᵢ₋₁+(1−α−β)pᵢ，p₀=0，p₈=1', steps:['把一次得分转成三状态转移','写出 pᵢ 的二阶递推','改变 α、β 观察达到上界的概率'], controls:[{id:'alpha',label:'向上概率 α',min:.05,max:.8,step:.01,value:.1,suffix:''},{id:'beta',label:'向下概率 β',min:.05,max:.8,step:.01,value:.4,suffix:''},{id:'i',label:'当前得分 i',min:1,max:7,step:1,value:4,suffix:''}], render:renderAbsorb},
+  {id:'weighted', short:'加权等比', group:'早年压轴', eyebrow:'数列 · 递推与错位相减', title:'加权等比递推求和', summary:'由 aₙ₊₁−aₙ=3·2²ⁿ⁻¹ 得到 aₙ=2²ⁿ⁻¹，再比较普通项和加权项和。', sources:['2010 新课标理科 Q17'], equation:'aₙ=2²ⁿ⁻¹，Σkaₖ=Σk·2²ᵏ⁻¹', steps:['由差分递推累加得到通项','分别求等比和与加权等比和','观察 n 增大时高次项的主导性'], controls:[{id:'n',label:'求和项数 n',min:2,max:10,step:1,value:5,suffix:' 项'}], render:renderWeighted},
+  {id:'anglemin', short:'角域最值', group:'早年压轴', eyebrow:'三角函数 · 角域约束', title:'三角形角域中的最值', summary:'在 tan A=4tan B 与 A+B<π 的约束下，观察 tan(A−B) 的可行曲线与极值。', sources:['2008 全国卷Ⅰ Q17'], equation:'tan A=4tan B，A>0，B>0，A+B<π', steps:['用正切参数化角 A、B','绘出角域约束下的目标函数','检查端点与驻点的可取性'], controls:[{id:'B',label:'角 B',min:.05,max:1.2,step:.01,value:.35,suffix:' rad'}], render:renderAngleMin}
 ];
 
 function frame(xmin, xmax, ymin, ymax, width = 900, height = 540) {
@@ -350,6 +356,73 @@ Pₘ=Nₘ/C(4m+2,2)=${fmt(prob,4)}
 目标下界：1/8=${fmt(.125,3)}
 当前${prob>.125?'超过':'未达到'}下界`,'新定义对象转概率下界',prob>.125?'good':'warn');
 }
+function renderIterate(){
+  const initial=values.x,n=Math.round(values.n),fn=x=>x-x*Math.log(x),seq=[initial];
+  for(let i=1;i<n;i++)seq.push(fn(seq[i-1]));
+  const f=frame(0,1,0,1),path=pathOf(f,fn,360);let svg=axes(f,.2,.2)+`<path d="${path}" fill="none" stroke="${palette.cyan}" stroke-width="3"/>`+line(f,0,0,1,1,palette.amber,2,'7 6');
+  for(let i=0;i<seq.length-1;i++) svg+=line(f,seq[i],seq[i],seq[i],seq[i+1],palette.green,1)+line(f,seq[i],seq[i+1],seq[i+1],seq[i+1],palette.green,1);
+  seq.forEach((value,i)=>{svg+=point(f,value,value,palette.pink,5);if(i<seq.length-1)svg+=point(f,value,seq[i+1],palette.green,4);});
+  return result(svg,[['初值 a₁',fmt(initial,3)],['aₙ',fmt(seq[n-1],6)],['增量 aₙ−aₙ₋₁',fmt(seq[n-1]-seq[Math.max(0,n-2)],6)],['不动点','1']],`f(x)=x−x ln x
+f′(x)=−ln x>0（0<x<1）
+a₁=${fmt(initial,3)}
+迭代：${seq.slice(0,8).map(value=>fmt(value,4)).join(' → ')}${seq.length>8?' → …':''}
+绿色折线表示 aₙ→aₙ₊₁，虚线表示 y=x`,'区间不变且单调上升','good');
+}
+function renderParaCircle(){
+  const r=values.r,disc=4*r*r-15,roots=disc>=0?[(7-Math.sqrt(disc))/2,(7+Math.sqrt(disc))/2].filter(x=>x>0):[],f=frame(-2,10,-4,4),up=x=>Math.sqrt(Math.max(0,x));
+  let svg=axes(f,2,1)+`<path d="${pathOf(f,up,300)}" fill="none" stroke="${palette.cyan}" stroke-width="3"/><path d="${pathOf(f,x=>-up(x),300)}" fill="none" stroke="${palette.cyan}" stroke-width="3"/>`;
+  let circle='';for(let i=0;i<=240;i++){const t=2*Math.PI*i/240,x=4+r*Math.cos(t),y=r*Math.sin(t);circle+=`${i?'L':'M'} ${f.X(x)} ${f.Y(y)} `;}svg+=`<path d="${circle}" fill="none" stroke="${palette.amber}" stroke-width="2"/>`;
+  const pts=[];roots.forEach(x=>{const y=Math.sqrt(x);pts.push([x,y],[x,-y]);});pts.forEach((p,i)=>{svg+=point(f,p[0],p[1],i%2?palette.pink:palette.green,6);});
+  const area=roots.length===2?(roots[1]-roots[0])*(Math.sqrt(roots[0])+Math.sqrt(roots[1])):0;
+  if(roots.length===2){const polygonPoints=[[roots[0],Math.sqrt(roots[0])],[roots[1],Math.sqrt(roots[1])],[roots[1],-Math.sqrt(roots[1])],[roots[0],-Math.sqrt(roots[0])]].map(p=>`${f.X(p[0])},${f.Y(p[1])}`).join(' ');svg+=`<polygon points="${polygonPoints}" fill="rgba(141,242,189,.14)" stroke="${palette.green}" stroke-width="2"/>`;}
+  return result(svg,[['半径 r',fmt(r,2)],['判别式',fmt(disc,3)],['交点个数',`${roots.length*2} 个`],['对称四边形面积',fmt(area,3)]],`抛物线：y²=x
+圆：(${`x−4`})²+y²=${fmt(r*r,2)}
+消元：x²−7x+16−r²=0
+正根：${roots.map(x=>fmt(x,3)).join('，')||'无'}
+绿色区域为四个交点围成的对称四边形`,'判别式决定交点数量与面积','good');
+}
+function renderCritRegion(){
+  const b=values.b,c=values.c,disc=b*b-c,roots=disc>=0?[-b-Math.sqrt(disc),-b+Math.sqrt(disc)]:[],f=frame(-2.5,1,-3,2),poly=[[-1,0],[-.5,0],[0,-1],[-.5,-2]],inside=disc>=0&&roots[0]>=-1&&roots[0]<=0&&roots[1]>=1&&roots[1]<=2;
+  const svg=axes(f,.5,1)+`<polygon points="${poly.map(p=>`${f.X(p[0])},${f.Y(p[1])}`).join(' ')}" fill="rgba(141,242,189,.2)" stroke="${palette.green}" stroke-width="2"/>`+line(f,b,-3,b,2,palette.amber,1,'6 5')+point(f,b,c,inside?palette.green:palette.pink,8)+`<text x="${f.X(-.9)}" y="${f.Y(-.2)}" fill="${palette.green}" font-size="13">可行域</text>`;
+  return result(svg,[['参数 b',fmt(b,2)],['参数 c',fmt(c,2)],['极值点',roots.length===2?`(${fmt(roots[0],2)},${fmt(roots[1],2)})`:'无实极值点'],['区间条件',inside?'满足':'不满足']],`f(x)=x³+3bx²+3cx
+f′(x)=3(x²+2bx+c)
+目标：x₁∈[−1,0]，x₂∈[1,2]
+当前判别式 b²−c=${fmt(disc,3)}
+绿色区域由 c≥2b−1、c≤0、c≤−1−2b、c≥−4−4b 共同确定`,'导数根区间转参数可行域',inside?'good':'warn');
+}
+function renderAbsorb(){
+  const rawA=values.alpha,rawB=values.beta,sum=rawA+rawB,scale=sum>1?1/sum:1,alpha=rawA*scale,beta=rawB*scale,i=Math.round(values.i),ratio=beta/alpha,probabilities=[];
+  for(let k=0;k<=8;k++)probabilities.push(Math.abs(alpha-beta)<1e-9?k/8:(1-Math.pow(ratio,k))/(1-Math.pow(ratio,8)));
+  const f=frame(0,8,0,1),path=probabilities.map((v,k)=>`${k?'L':'M'} ${f.X(k)} ${f.Y(v)}`).join(' '),svg=axes(f,1,.2)+`<path d="${path}" fill="none" stroke="${palette.cyan}" stroke-width="3"/>`+line(f,i,0,i,probabilities[i],palette.amber,2,'6 5')+point(f,i,probabilities[i],palette.pink,8)+`<circle cx="${f.X(0)}" cy="${f.Y(0)}" r="5" fill="${palette.green}"/><circle cx="${f.X(8)}" cy="${f.Y(1)}" r="5" fill="${palette.green}"/>`;
+  const status=sum>1?'α+β>1，图中按比例归一化':'差分递推有效';
+  return result(svg,[['当前得分 i',`${i}`],['P(最终到 8)',fmt(probabilities[i],4)],['α / β',fmt(alpha/beta,3)],['α+β',fmt(sum,3)]],`向上概率 α=${fmt(alpha,3)}，向下概率 β=${fmt(beta,3)}
+pᵢ=αpᵢ₊₁+βpᵢ₋₁+(1−α−β)pᵢ
+边界：p₀=0，p₈=1
+当前状态 i=${i}，胜率=${fmt(probabilities[i],4)}
+${sum>1?'原始参数和超过 1，已按比例归一化':'停留概率='+fmt(1-alpha-beta,3)}`,status,sum>1?'warn':'good');
+}
+function renderWeighted(){
+  const n=Math.round(values.n),terms=[];for(let k=1;k<=n;k++)terms.push(2**(2*k-1));
+  const maxLog=Math.log10(Math.max(...terms))*1.18,f=frame(.5,n+.5,0,maxLog),barW=Math.min(42,Math.max(14,300/n));
+  const svg=axes(f,1,1)+terms.map((value,i)=>{const log=Math.log10(value);return `<rect x="${f.X(i+1)-barW/2}" y="${f.Y(log)}" width="${barW}" height="${f.Y(0)-f.Y(log)}" rx="5" fill="${palette.violet}"/><text x="${f.X(i+1)}" y="${f.Y(log)-8}" text-anchor="middle" fill="${palette.text}" font-size="10">${fmtInt(value)}</text>`;}).join('');
+  const ordinary=terms.reduce((sum,value)=>sum+value,0),weighted=terms.reduce((sum,value,index)=>sum+(index+1)*value,0);
+  return result(svg,[['aₙ',fmtInt(terms[n-1])],['Σaₖ',fmtInt(ordinary)],['Σkaₖ',fmtInt(weighted)],['主导项','n·4ⁿ']],`a₁=2
+aₙ₊₁−aₙ=3·2²ⁿ⁻¹
+aₙ=2²ⁿ⁻¹
+Σaₖ（k=1…${n}）=${fmtInt(ordinary)}
+Σkaₖ（k=1…${n}）=${fmtInt(weighted)}
+纵轴使用 log₁₀，突出加权等比的增长`,'差分递推转加权等比求和','good');
+}
+function renderAngleMin(){
+  const B=values.B,t=Math.tan(B),A=Math.atan(4*t),target=3*t/(1+4*t*t),f=frame(0,Math.PI/2,0,.85),fn=x=>{const u=Math.tan(x);return 3*u/(1+4*u*u);},samples=[];for(let i=0;i<=360;i++){const x=f.xmin+(f.xmax-f.xmin)*i/360;samples.push([x,fn(x)]);}const best=samples.reduce((p,v)=>v[1]>p[1]?v:p,samples[0]);
+  const svg=axes(f,Math.PI/4,.2)+`<path d="${pathOf(f,fn,360)}" fill="none" stroke="${palette.cyan}" stroke-width="3"/>`+line(f,0,.75,Math.PI/2,.75,palette.amber,2,'7 6')+point(f,B,target,palette.pink,8)+point(f,best[0],best[1],palette.green,7);
+  return result(svg,[['角 B',`${fmt(B*180/Math.PI,2)}°`],['角 A',`${fmt(A*180/Math.PI,2)}°`],['tan(A−B)',fmt(target,4)],['最大值',fmt(best[1],4)]],`tan A=4tan B
+当前 B=${fmt(B,3)} rad，A=${fmt(A,3)} rad
+A+B=${fmt(A+B,3)}<π
+目标 tan(A−B)=3tanB/(1+4tan²B)
+理论最大值：3/4，在 tanB=1/2 时取得`,'角域约束下的三角最值','good');
+}
+
 function setup(){
   const groups=[...new Set(models.map(model=>model.group))];
   $('modelNav').innerHTML=groups.map(group=>`<div class="model-group"><div class="model-group-title">${group}</div>${models.filter(model=>model.group===group).map(model=>`<button class="model-tab" data-model="${model.id}">${model.short}</button>`).join('')}</div>`).join('');
