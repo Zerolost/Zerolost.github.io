@@ -31,7 +31,9 @@
 </main>
 <script>
 const cfg = {dH:-92.4, R:8.314e-3, Tref:450, Kref:1, pRef:1, initial:{N2:1,H2:3,NH3:.2}};
-const state = {T:450,P:20,remove:0,playing:false,phase:1,animX:null};
+const state = {T:450,P:20,remove:0,playing:false,animX:null};
+let animationToken = 0;
+let animationTimer = null;
 const ids = id => document.getElementById(id);
 const esc = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 function kOf(T){ return cfg.Kref * Math.exp(Math.max(-40,Math.min(40,-cfg.dH/cfg.R*(1/T-1/cfg.Tref)))); }
@@ -71,18 +73,22 @@ function render(){
   ids('metrics').innerHTML=`<div class="metric"><small>Kp(T)</small><strong>${num(result.K)}</strong></div><div class="metric"><small>Qp（当前）</small><strong>${num(currentQ)}</strong></div><div class="metric"><small>反应进度 ξ</small><strong>${num(result.currentX)} mol</strong></div><div class="metric"><small>Δn(气体)</small><strong>−2</strong></div>`;
   ids('readout').textContent=`T = ${state.T} K\nP = ${state.P} bar\n移走 NH₃ = ${state.remove}%\n初始：N₂ ${num(result.initial.N2)}，H₂ ${num(result.initial.H2)}，NH₃ ${num(result.initial.NH3)} mol\n当前：N₂ ${num(shown.N2)}，H₂ ${num(shown.H2)}，NH₃ ${num(shown.NH3)} mol\n目标平衡：N₂ ${num(result.eq.N2)}，H₂ ${num(result.eq.H2)}，NH₃ ${num(result.eq.NH3)} mol`;
 }
-function animate(){
-  if(!state.playing)return;
-  const target=solve().extent;
-  if(state.animX===null)state.animX=0;
-  state.animX+=(target-state.animX)*.075;
-  render();
-  if(Math.abs(target-state.animX)<.0005){state.animX=null;state.playing=false;render();return;}
-  requestAnimationFrame(animate);
+function cancelAnimation(){
+  animationToken++;
+  if(animationTimer!==null)clearTimeout(animationTimer);
+  animationTimer=null;
+  state.playing=false;
 }
-['temp','pressure','remove'].forEach(id=>ids(id).addEventListener('input',()=>{state.T=+ids('temp').value;state.P=+ids('pressure').value;state.remove=+ids('remove').value;state.animX=null;state.playing=false;render();}));
-ids('reset').addEventListener('click',()=>{state.T=450;state.P=20;state.remove=0;state.animX=null;state.playing=false;ids('temp').value=450;ids('pressure').value=20;ids('remove').value=0;render();});
-ids('play').addEventListener('click',()=>{state.playing=true;state.animX=0;animate();});
+function animate(token,target,frame){
+  if(token!==animationToken||!state.playing)return;
+  state.animX=target*(1-Math.exp(-frame/12));
+  render();
+  if(frame>=60){state.animX=null;state.playing=false;animationTimer=null;render();return;}
+  animationTimer=setTimeout(()=>animate(token,target,frame+1),32);
+}
+['temp','pressure','remove'].forEach(id=>ids(id).addEventListener('input',()=>{cancelAnimation();state.T=+ids('temp').value;state.P=+ids('pressure').value;state.remove=+ids('remove').value;state.animX=null;render();}));
+ids('reset').addEventListener('click',()=>{cancelAnimation();state.T=450;state.P=20;state.remove=0;state.animX=null;ids('temp').value=450;ids('pressure').value=20;ids('remove').value=0;render();});
+ids('play').addEventListener('click',()=>{cancelAnimation();const token=animationToken;state.playing=true;state.animX=0;const target=solve().extent;animate(token,target,0);});
 render();
 </script>
 </body>
