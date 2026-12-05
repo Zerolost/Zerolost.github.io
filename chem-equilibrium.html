@@ -79,16 +79,18 @@ function cancelAnimation(){
   animationTimer=null;
   state.playing=false;
 }
-function animate(token,target,frame){
+function animate(token,target,startedAt){
   if(token!==animationToken||!state.playing)return;
-  state.animX=target*(1-Math.exp(-frame/12));
+  const progress=Math.min(1,(performance.now()-startedAt)/900);
+  const eased=1-Math.pow(1-progress,3);
+  state.animX=target*eased;
   render();
-  if(frame>=60){state.animX=null;state.playing=false;animationTimer=null;render();return;}
-  animationTimer=setTimeout(()=>animate(token,target,frame+1),32);
+  if(progress>=1){state.animX=null;state.playing=false;animationTimer=null;render();return;}
+  animationTimer=setTimeout(()=>animate(token,target,startedAt),32);
 }
 ['temp','pressure','remove'].forEach(id=>ids(id).addEventListener('input',()=>{cancelAnimation();state.T=+ids('temp').value;state.P=+ids('pressure').value;state.remove=+ids('remove').value;state.animX=null;render();}));
 ids('reset').addEventListener('click',()=>{cancelAnimation();state.T=450;state.P=20;state.remove=0;state.animX=null;ids('temp').value=450;ids('pressure').value=20;ids('remove').value=0;render();});
-ids('play').addEventListener('click',()=>{cancelAnimation();const token=animationToken;state.playing=true;state.animX=0;const target=solve().extent;animate(token,target,0);});
+ids('play').addEventListener('click',()=>{cancelAnimation();const token=animationToken;state.playing=true;state.animX=0;const target=solve().extent;animate(token,target,performance.now());});
 render();
 </script>
 </body>
