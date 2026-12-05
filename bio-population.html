@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>J 型与 S 型增长 · 生物</title>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<main class="app">
+  <div class="topbar"><a class="back" href="index.html">← 返回演示台</a><span class="badge">Canvas · 参数动画</span></div>
+  <section class="demo-head"><div class="eyebrow">Biology · Population</div><h1>J 型与 S 型种群增长</h1><p class="lead">同一初始数量下比较理想条件的指数增长和资源有限的逻辑斯谛增长，标出 K/2 最大增长速率。</p></section>
+  <section class="workspace">
+    <div class="stage glass"><canvas id="canvas" width="1000" height="600"></canvas><div class="legend"><span><i class="swatch" style="background:var(--cyan)"></i>J 型</span><span><i class="swatch" style="background:var(--green)"></i>S 型</span><span><i class="swatch" style="background:var(--amber)"></i>K</span></div></div>
+    <aside class="panel glass"><div class="controls"><div class="control"><label>增长率 r <strong><span id="rValue">0.45</span></strong></label><input id="r" type="range" min=".05" max="1.2" step=".01" value=".45"></div><div class="control"><label>环境容纳量 K <strong><span id="kValue">800</span></strong></label><input id="k" type="range" min="200" max="2000" step="20" value="800"></div><div class="control"><label>初始数量 N₀ <strong><span id="nValue">20</span></strong></label><input id="n" type="range" min="5" max="200" step="5" value="20"></div><div class="actions"><button class="primary" id="play">播放</button><button id="reset">重置</button></div></div><div class="readout" id="readout"></div></aside>
+  </section>
+  <p class="note">公式：J 型 N=N₀eʳᵗ；S 型 N=K/[1+((K−N₀)/N₀)e⁻ʳᵗ]。S 型在 N=K/2 时瞬时增长速率最大。</p>
+</main>
+<script>
+const canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d'),state={r:.45,K:800,N:20,play:false,t:20};
+const el=id=>document.getElementById(id),cfg={maxT:20,left:76,right:26,top:32,bottom:64};
+function curves(t){const j=state.N*Math.exp(state.r*t),a=(state.K-state.N)/state.N,s=state.K/(1+a*Math.exp(-state.r*t));return {j,s};}
+function draw(){const W=canvas.width,H=canvas.height,x0=cfg.left,x1=W-cfg.right,y0=H-cfg.bottom,y1=cfg.top,jEnd=curves(cfg.maxT).j,yMax=Math.max(state.K*1.15,Math.min(jEnd,state.K*3)),X=t=>x0+(x1-x0)*t/cfg.maxT,Y=v=>y0-(y0-y1)*Math.min(v,yMax)/yMax;ctx.fillStyle='#09182a';ctx.fillRect(0,0,W,H);ctx.font='12px -apple-system,sans-serif';ctx.strokeStyle='rgba(190,220,255,.09)';ctx.fillStyle='#9db1c9';for(let i=0;i<=5;i++){const y=y0-(y0-y1)*i/5;ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();ctx.fillText(Math.round(yMax*i/5),10,y+4);}for(let i=0;i<=20;i+=5){const x=X(i);ctx.beginPath();ctx.moveTo(x,y1);ctx.lineTo(x,y0);ctx.stroke();ctx.fillText(i+' t',x-8,y0+22);}ctx.save();ctx.setLineDash([9,7]);ctx.strokeStyle='#ffc779';ctx.beginPath();ctx.moveTo(x0,Y(state.K));ctx.lineTo(x1,Y(state.K));ctx.stroke();ctx.restore();function line(color,fn){ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=4;for(let i=0;i<=360;i++){const t=i/360*cfg.maxT,v=fn(t),px=X(t),py=Y(v);i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.stroke();}line('#63d8ff',t=>curves(t).j);line('#8df2bd',t=>curves(t).s);const halfT=Math.log((state.K-state.N)/state.N)/state.r;if(halfT>0&&halfT<cfg.maxT){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(X(halfT),Y(state.K/2),6,0,7);ctx.fill();ctx.fillStyle='#9db1c9';ctx.fillText('K/2：增长最快',X(halfT)+10,Y(state.K/2)-10);}ctx.fillStyle='#9db1c9';ctx.fillText('时间 t →',x1-55,y0+45);ctx.save();ctx.translate(20,y1+150);ctx.rotate(-Math.PI/2);ctx.fillText('种群数量 N',0,0);ctx.restore();const end=curves(state.t);el('rValue').textContent=state.r.toFixed(2);el('kValue').textContent=state.K;el('nValue').textContent=state.N;el('readout').textContent=`t = ${state.t.toFixed(1)}\nJ 型 N = ${end.j.toFixed(0)}\nS 型 N = ${end.s.toFixed(0)}\nK = ${state.K}\nK/2 = ${(state.K/2).toFixed(0)}\nS 型最大增长时刻 t ≈ ${halfT>0?halfT.toFixed(2):'起点前'}`;}
+function animate(){if(!state.play)return;state.t+=.08;if(state.t>20){state.t=0;}draw();requestAnimationFrame(animate);}
+[['r','r'],['k','K'],['n','N']].forEach(([id,key])=>el(id).addEventListener('input',()=>{state[key]=+el(id).value;state.t=20;draw();}));el('play').addEventListener('click',()=>{state.play=!state.play;el('play').textContent=state.play?'暂停':'播放';if(state.play)animate();});el('reset').addEventListener('click',()=>{Object.assign(state,{r:.45,K:800,N:20,play:false,t:20});el('r').value=.45;el('k').value=800;el('n').value=20;el('play').textContent='播放';draw();});draw();
+</script>
+</body>
+</html>

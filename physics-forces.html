@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>受力点与合力 · 物理</title>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<main class="app">
+  <div class="topbar"><a class="back" href="index.html">← 返回演示台</a><span class="badge">SVG · 可拖拽</span></div>
+  <section class="demo-head"><div class="eyebrow">Physics · Vectors</div><h1>受力点、分力与合力</h1><p class="lead">拖动蓝色或橙色端点改变分力，或者直接调节大小和方向。合力、分量、方向和加速度同步更新。</p></section>
+  <section class="workspace">
+    <div class="stage glass"><svg id="scene" viewBox="0 0 900 580" aria-label="受力矢量图"></svg><div class="legend"><span><i class="swatch" style="background:var(--cyan)"></i>F₁</span><span><i class="swatch" style="background:var(--amber)"></i>F₂</span><span><i class="swatch" style="background:var(--green)"></i>合力</span><span><i class="swatch" style="background:var(--violet)"></i>分量</span></div></div>
+    <aside class="panel glass"><div class="controls">
+      <div class="control"><label>F₁ 大小 <strong><span id="f1v">6.0</span> N</strong></label><input id="f1" type="range" min="0" max="12" step=".1" value="6"></div>
+      <div class="control"><label>F₁ 方向 <strong><span id="a1v">30</span>°</strong></label><input id="a1" type="range" min="-180" max="180" step="1" value="30"></div>
+      <div class="control"><label>F₂ 大小 <strong><span id="f2v">4.0</span> N</strong></label><input id="f2" type="range" min="0" max="12" step=".1" value="4"></div>
+      <div class="control"><label>F₂ 方向 <strong><span id="a2v">−50</span>°</strong></label><input id="a2" type="range" min="-180" max="180" step="1" value="-50"></div>
+      <div class="control"><label>物体质量 <strong><span id="mv">1.0</span> kg</strong></label><input id="mass" type="range" min=".2" max="5" step=".1" value="1"></div>
+      <div class="actions"><button class="primary" id="reset">重置</button><button id="toggle" aria-pressed="true">显示分量</button></div>
+    </div><div class="readout" id="readout"></div></aside>
+  </section>
+  <p class="note">示意模型：忽略接触力和力矩，只展示同一作用点上的两个平面力。拖动端点会同时改变大小与方向。</p>
+</main>
+<script>
+const state={f1:6,a1:30,f2:4,a2:-50,m:1,components:true,drag:null};
+const scene=document.getElementById('scene'), readout=document.getElementById('readout'), unit=24, O={x:450,y:290};
+const el=id=>document.getElementById(id);
+const colors={f1:'#63d8ff',f2:'#ffc779',res:'#8df2bd',comp:'#c6a5ff'};
+function point(force,angle){const r=angle*Math.PI/180;return {x:O.x+Math.cos(r)*force*unit,y:O.y-Math.sin(r)*force*unit};}
+function number(x){return x.toFixed(2);}
+function arrow(a,b,color,label,width=3,dash=''){
+  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);if(len<2)return '';
+  const ux=dx/len,uy=dy/len,h=14,w=7,bx=b.x-ux*h,by=b.y-uy*h;
+  return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${color}" stroke-width="${width}" stroke-linecap="round" ${dash?`stroke-dasharray="${dash}"`:''}/><path d="M ${b.x} ${b.y} L ${bx-uy*w} ${by+ux*w} L ${bx+uy*w} ${by-ux*w} Z" fill="${color}"/><text x="${b.x+ux*12+5}" y="${b.y+uy*12+5}" fill="${color}" font-size="16" font-weight="700">${label}</text>`;
+}
+function render(){
+  const p1=point(state.f1,state.a1),p2=point(state.f2,state.a2),fx=state.f1*Math.cos(state.a1*Math.PI/180)+state.f2*Math.cos(state.a2*Math.PI/180),fy=state.f1*Math.sin(state.a1*Math.PI/180)+state.f2*Math.sin(state.a2*Math.PI/180),pr=point(Math.hypot(fx,fy),Math.atan2(fy,fx)*180/Math.PI),max=7;
+  let s='<defs><filter id="glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect width="900" height="580" rx="20" fill="#09182a"/>';
+  for(let x=0;x<=900;x+=48)s+=`<line x1="${x}" y1="0" x2="${x}" y2="580" stroke="rgba(190,220,255,.07)"/>`;
+  for(let y=0;y<=580;y+=48)s+=`<line x1="0" y1="${y}" x2="900" y2="${y}" stroke="rgba(190,220,255,.07)"/>`;
+  s+=`<line x1="0" y1="${O.y}" x2="900" y2="${O.y}" stroke="rgba(190,220,255,.28)"/><line x1="${O.x}" y1="0" x2="${O.x}" y2="580" stroke="rgba(190,220,255,.28)"/>`;
+  s+=`<text x="24" y="34" fill="#eef6ff" font-size="18" font-weight="700">矢量平行四边形</text>`;
+  s+=`<line x1="${p1.x}" y1="${p1.y}" x2="${pr.x}" y2="${pr.y}" stroke="rgba(190,220,255,.28)" stroke-dasharray="8 7"/><line x1="${p2.x}" y1="${p2.y}" x2="${pr.x}" y2="${pr.y}" stroke="rgba(190,220,255,.28)" stroke-dasharray="8 7"/>`;
+  if(state.components){const px={x:O.x+fx*unit,y:O.y},py={x:O.x,y:O.y-fy*unit};s+=arrow(O,px,colors.comp,'Fx',2,'7 6')+arrow(O,py,colors.comp,'Fy',2,'7 6');}
+  s+=arrow(O,p1,colors.f1,'F₁',4)+arrow(O,p2,colors.f2,'F₂',4)+arrow(O,pr,colors.res,'F',5);
+  s+=`<circle cx="${O.x}" cy="${O.y}" r="12" fill="#ff8b57" stroke="#fff" stroke-width="2"/><circle class="handle" data-handle="f1" cx="${p1.x}" cy="${p1.y}" r="11" fill="${colors.f1}" stroke="#fff" stroke-width="3"/><circle class="handle" data-handle="f2" cx="${p2.x}" cy="${p2.y}" r="11" fill="${colors.f2}" stroke="#fff" stroke-width="3"/>`;
+  scene.innerHTML=s;
+  const mag=Math.hypot(fx,fy),angle=Math.atan2(fy,fx)*180/Math.PI; readout.textContent=`F₁ = (${number(state.f1*Math.cos(state.a1*Math.PI/180))}, ${number(state.f1*Math.sin(state.a1*Math.PI/180))}) N\nF₂ = (${number(state.f2*Math.cos(state.a2*Math.PI/180))}, ${number(state.f2*Math.sin(state.a2*Math.PI/180))}) N\n合力 F = (${number(fx)}, ${number(fy)}) N\n|F| = ${number(mag)} N\n方向 = ${number(angle)}°\n加速度 |a| = ${number(mag/state.m)} m/s²`;
+  el('f1v').textContent=state.f1.toFixed(1);el('a1v').textContent=state.a1;el('f2v').textContent=state.f2.toFixed(1);el('a2v').textContent=state.a2;el('mv').textContent=state.m.toFixed(1);
+  scene.querySelectorAll('.handle').forEach(node=>node.addEventListener('pointerdown',event=>{state.drag=node.dataset.handle;node.setPointerCapture(event.pointerId);}));
+}
+function setHandle(event){if(!state.drag)return;const box=scene.getBoundingClientRect(),x=(event.clientX-box.left)*900/box.width,y=(event.clientY-box.top)*580/box.height,dx=x-O.x,dy=O.y-y,f=Math.min(12,Math.max(.1,Math.hypot(dx,dy)/unit)),a=Math.atan2(dy,dx)*180/Math.PI;if(state.drag==='f1'){state.f1=f;state.a1=Math.round(a);el('f1').value=f;el('a1').value=Math.round(a);}else{state.f2=f;state.a2=Math.round(a);el('f2').value=f;el('a2').value=Math.round(a);}render();}
+scene.addEventListener('pointermove',setHandle);scene.addEventListener('pointerup',()=>state.drag=null);scene.addEventListener('pointercancel',()=>state.drag=null);
+[['f1','f1'],['a1','a1'],['f2','f2'],['a2','a2'],['mass','m']].forEach(([id,key])=>el(id).addEventListener('input',()=>{state[key]=+el(id).value;render();}));
+el('toggle').addEventListener('click',()=>{state.components=!state.components;el('toggle').setAttribute('aria-pressed',String(state.components));render();});
+el('reset').addEventListener('click',()=>{Object.assign(state,{f1:6,a1:30,f2:4,a2:-50,m:1,components:true});[['f1',6],['a1',30],['f2',4],['a2',-50],['mass',1]].forEach(([id,value])=>el(id).value=value);el('toggle').setAttribute('aria-pressed','true');render();});
+render();
+</script>
+</body>
+</html>

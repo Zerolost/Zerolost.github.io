@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>真实反应进度平衡 · 化学</title>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<main class="app">
+  <div class="topbar"><a class="back" href="index.html">← 返回演示台</a><span class="badge">封闭体系 · 反应进度</span></div>
+  <section class="demo-head"><div class="eyebrow">Chemistry · Equilibrium</div><h1>氨合成的平衡移动</h1><p class="lead">改变温度、总压强或移走 NH₃，模型用反应进度 ξ 重新求解平衡组成，并显示 Qp 与 Kp 的关系。</p></section>
+  <section class="workspace">
+    <div class="stage glass">
+      <svg id="scene" viewBox="0 0 900 560" role="img" aria-label="反应进度和组分柱状图"></svg>
+      <div class="legend"><span><i class="swatch" style="background:var(--blue)"></i>初始物质的量</span><span><i class="swatch" style="background:var(--green)"></i>平衡物质的量</span><span><i class="swatch" style="background:var(--amber)"></i>NH₃</span></div>
+    </div>
+    <aside class="panel glass">
+      <div class="controls">
+        <div class="control"><label>温度 <strong><span id="tempValue">450</span> K</strong></label><input id="temp" type="range" min="350" max="650" step="1" value="450"></div>
+        <div class="control"><label>总压强 <strong><span id="pressureValue">20</span> bar</strong></label><input id="pressure" type="range" min="5" max="60" step="1" value="20"></div>
+        <div class="control"><label>移走初始 NH₃ <strong><span id="removeValue">0</span>%</strong></label><input id="remove" type="range" min="0" max="80" step="1" value="0"></div>
+        <div class="actions"><button class="primary" id="play">播放扰动</button><button id="reset">重置</button></div>
+      </div>
+      <div class="status" id="status"></div>
+      <div class="metric-grid" id="metrics"></div>
+      <div class="readout" id="readout"></div>
+    </aside>
+  </section>
+  <p class="note">假设：理想气体、恒温恒容近似、活度用分压表示。初始物质的量 N₂=1.00 mol、H₂=3.00 mol、NH₃=0.20 mol；Kp(450 K)=1.00 为教学示意值。</p>
+</main>
+<script>
+const cfg = {dH:-92.4, R:8.314e-3, Tref:450, Kref:1, pRef:1, initial:{N2:1,H2:3,NH3:.2}};
+const state = {T:450,P:20,remove:0,playing:false,phase:1,animX:null};
+const ids = id => document.getElementById(id);
+const esc = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+function kOf(T){ return cfg.Kref * Math.exp(Math.max(-40,Math.min(40,-cfg.dH/cfg.R*(1/T-1/cfg.Tref)))); }
+function initialMoles(){ return {N2:cfg.initial.N2,H2:cfg.initial.H2,NH3:cfg.initial.NH3*(1-state.remove/100)}; }
+function molesAt(x,n){ return {N2:n.N2-x,H2:n.H2-3*x,NH3:n.NH3+2*x}; }
+function logQ(x,n){
+  const m=molesAt(x,n), total=m.N2+m.H2+m.NH3;
+  if(m.N2<=0||m.H2<=0||m.NH3<=0||total<=0) return null;
+  const qN=m.N2/total*state.P/cfg.pRef, qH=m.H2/total*state.P/cfg.pRef, qA=m.NH3/total*state.P/cfg.pRef;
+  return 2*Math.log(qA)-Math.log(qN)-3*Math.log(qH);
+}
+function solve(){
+  const n=initialMoles(), K=kOf(state.T), target=Math.log(K), low=-n.NH3/2+1e-7, high=Math.min(n.N2,n.H2/3)-1e-7;
+  let lo=low, hi=high, x=0;
+  for(let i=0;i<90;i++){
+    x=(lo+hi)/2; const value=logQ(x,n);
+    if(value===null||value<target) lo=x; else hi=x;
+  }
+  const eq=molesAt(x,n), q=Math.exp(logQ(x,n) ?? target);
+  return {initial:n,eq,extent:x,currentX:state.animX===null?x:state.animX,K,q,logQ:logQ(state.animX===null?x:state.animX,n) ?? target,lower:low,upper:high};
+}
+function num(value){return value.toFixed(3);}
+function render(){
+  ids('tempValue').textContent=state.T; ids('pressureValue').textContent=state.P; ids('removeValue').textContent=state.remove;
+  const result=solve(), shown=molesAt(result.currentX,result.initial), max=Math.max(3.1,...Object.values(result.initial),...Object.values(result.eq));
+  const w=900,h=560,left=90,right=40,top=46,bottom=86,plotH=h-top-bottom,plotW=w-left-right;
+  const names=[['N₂','N2'],['H₂','H2'],['NH₃','NH3']], barW=82, group=plotW/3;
+  let svg=`<rect width="900" height="560" rx="18" fill="#09182a"/><text x="${left}" y="28" fill="#eef6ff" font-size="18" font-weight="700">${state.playing?'反应进度正在趋向平衡':'平衡组成（mol）'}</text>`;
+  for(let i=0;i<=5;i++){const y=top+plotH*i/5; const value=max*(5-i)/5; svg+=`<line x1="${left}" y1="${y}" x2="${w-right}" y2="${y}" stroke="rgba(190,220,255,.12)"/><text x="${left-12}" y="${y+4}" text-anchor="end" fill="#9db1c9" font-size="12">${value.toFixed(1)}</text>`;}
+  svg+=`<line x1="${left}" y1="${top+plotH}" x2="${w-right}" y2="${top+plotH}" stroke="rgba(190,220,255,.35)"/>`;
+  names.forEach((item,i)=>{const [label,key]=item, center=left+group*(i+.5), initial=result.initial[key], eq=shown[key], hi=top+plotH*(1-initial/max), he=top+plotH*(1-eq/max); svg+=`<rect x="${center-barW-7}" y="${hi}" width="${barW}" height="${top+plotH-hi}" rx="8" fill="#7da7ff" opacity=".72"><title>${label} 初始 ${num(initial)} mol</title></rect><rect x="${center+7}" y="${he}" width="${barW}" height="${top+plotH-he}" rx="8" fill="${key==='NH3'?'#ffc779':'#8df2bd'}"><title>${label} 平衡 ${num(eq)} mol</title></rect><text x="${center}" y="${top+plotH+28}" text-anchor="middle" fill="#eef6ff" font-size="15">${label}</text><text x="${center-barW/2-7}" y="${hi-8}" text-anchor="middle" fill="#9db1c9" font-size="11">${num(initial)}</text><text x="${center+barW/2+7}" y="${he-8}" text-anchor="middle" fill="#8df2bd" font-size="11">${num(eq)}</text>`;});
+  const x0=left+40,x1=w-right-25, yArrow=top+plotH+62; svg+=`<line x1="${x0}" y1="${yArrow}" x2="${x1}" y2="${yArrow}" stroke="#8df2bd" stroke-width="3"/><path d="M ${x1} ${yArrow} l -14 -7 v 14 z" fill="#8df2bd"/><text x="${(x0+x1)/2}" y="${yArrow-10}" text-anchor="middle" fill="#8df2bd" font-size="13">N₂ + 3H₂ ⇌ 2NH₃　ξ = ${num(result.extent)} mol</text>`;
+  ids('scene').innerHTML=svg;
+  const delta=result.logQ-Math.log(result.K), direction=Math.abs(delta)<.02?'接近平衡':delta<0?'Qp < Kp：正向生成 NH₃':'Qp > Kp：逆向分解 NH₃';
+  const status=ids('status'); status.className='status '+(direction==='接近平衡'?'good':delta<0?'warn':'bad'); status.textContent=direction;
+  const currentQ=Math.exp(result.logQ);
+  ids('metrics').innerHTML=`<div class="metric"><small>Kp(T)</small><strong>${num(result.K)}</strong></div><div class="metric"><small>Qp（当前）</small><strong>${num(currentQ)}</strong></div><div class="metric"><small>反应进度 ξ</small><strong>${num(result.currentX)} mol</strong></div><div class="metric"><small>Δn(气体)</small><strong>−2</strong></div>`;
+  ids('readout').textContent=`T = ${state.T} K\nP = ${state.P} bar\n移走 NH₃ = ${state.remove}%\n初始：N₂ ${num(result.initial.N2)}，H₂ ${num(result.initial.H2)}，NH₃ ${num(result.initial.NH3)} mol\n当前：N₂ ${num(shown.N2)}，H₂ ${num(shown.H2)}，NH₃ ${num(shown.NH3)} mol\n目标平衡：N₂ ${num(result.eq.N2)}，H₂ ${num(result.eq.H2)}，NH₃ ${num(result.eq.NH3)} mol`;
+}
+function animate(){
+  if(!state.playing)return;
+  const target=solve().extent;
+  if(state.animX===null)state.animX=0;
+  state.animX+=(target-state.animX)*.075;
+  render();
+  if(Math.abs(target-state.animX)<.0005){state.animX=null;state.playing=false;render();return;}
+  requestAnimationFrame(animate);
+}
+['temp','pressure','remove'].forEach(id=>ids(id).addEventListener('input',()=>{state.T=+ids('temp').value;state.P=+ids('pressure').value;state.remove=+ids('remove').value;state.animX=null;state.playing=false;render();}));
+ids('reset').addEventListener('click',()=>{state.T=450;state.P=20;state.remove=0;state.animX=null;state.playing=false;ids('temp').value=450;ids('pressure').value=20;ids('remove').value=0;render();});
+ids('play').addEventListener('click',()=>{state.playing=true;state.animX=0;animate();});
+render();
+</script>
+</body>
+</html>
